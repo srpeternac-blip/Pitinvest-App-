@@ -210,7 +210,15 @@ h1{font-family:var(--disp);font-weight:800;font-size:clamp(25px,3.2vw,36px);lett
   background:var(--banda);color:var(--tenue);font-family:var(--mono);font-size:11px;opacity:.55;text-decoration:none}
 a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .mc-b.b-r{color:var(--pos);border-color:rgba(247,184,60,.6)}
-.mc-b.b-i{color:var(--verde);border-color:rgba(74,222,128,.55)}
+.mc-b.b-ok{color:var(--verde);border-color:rgba(74,222,128,.55)}
+.mc-b.b-ko{color:var(--alarma);border-color:rgba(255,95,77,.55)}
+.mc-rep{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:4px 0 12px}
+.mc-rep i{display:block;height:100%}
+.mc-rep-f{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}
+.mc-rep-f b{width:9px;height:9px;border-radius:2px;flex:none}
+.mc-rep-f span{flex:1}
+.mc-rep-f em{font-style:normal;font-family:var(--mono);font-size:12.5px}
+.mc-rep-f .am{font-family:var(--mono);font-size:11px;color:var(--tenue);width:62px;text-align:right}
 .mc-nota{font-size:12px;color:var(--tenue);margin:-4px 2px 10px}
 .mc-sec-h{display:flex;justify-content:space-between;margin-bottom:8px}
 .mc-sh{background:none;border:0;padding:0;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
@@ -1260,6 +1268,9 @@ const capNum = (s) => {
 };
 /* Trae una semana del calendario de Nasdaq: las suyas siempre, y las demás solo
    si son grandes — eso es lo que hace relevante a una empresa que no es tuya. */
+/* «$1.23» → 1.23 · «($0.05)» → -0.05 · «N/A» → null */
+const epsNum = (v) => { const t = String(v ?? '').trim(); if(!t || /n\/a/i.test(t)) return null;
+  const n = parseFloat(t.replace(/[$,()\s]/g, '')); return isFinite(n) ? (/^\(/.test(t) ? -n : n) : null; };
 async function cargarSemana(off){
   if(semanasPedidas.has(off)) return;
   semanasPedidas.add(off);
@@ -1276,7 +1287,8 @@ async function cargarSemana(off){
         ticker: String(r.symbol||'').toUpperCase().trim(),
         nombre: String(r.name||'').replace(/,?\s+(Inc|Corp|Corporation|Ltd|Limited|plc|PLC|S\.A\.|Co|Company|Holdings?|Group)\.?$/i,'').trim(),
         sesion: SES(r.time),
-        cap: capNum(r.marketCap)
+        cap: capNum(r.marketCap),
+        eps: epsNum(r.eps), est: epsNum(r.epsForecast)
       })).filter(x => x.ticker);
       lista.forEach(x => { x.mia = esMiaEnUSA(x.ticker); });
       const mias = lista.filter(x => x.mia);
@@ -2086,7 +2098,7 @@ function mcResultados(tset){
     const iso = aISO(d);
     (resultadosTodos[iso] || []).forEach(x => {
       const t = [...tset].find(tt => mcBase(tt) === x.ticker && !tt.includes('.'));
-      if(t) out.push({t, iso, off, ses: x.sesion === 'BMO' ? 'Pre-market' : x.sesion === 'AMC' ? 'Post-market' : 'Sin confirmar'});
+      if(t) out.push({t, iso, off, eps: x.eps, est: x.est, ses: x.sesion === 'BMO' ? 'Pre-market' : x.sesion === 'AMC' ? 'Post-market' : 'Sin confirmar'});
     });
   }));
   return out;
@@ -2249,9 +2261,12 @@ function pintarMiCartera(){
   const boton = (t, tipo) => {
     const b = mcBase(t).toLowerCase();
     if(tipo === 'R'){ const r = mcResultados(new Set([t]))[0];
-      return r ? `<a class="mc-b b-r" href="https://www.nasdaq.com/market-activity/stocks/${b}/earnings" target="_blank" rel="noopener" title="Presenta ${esc(fmtCorto(fechaDe(r.iso)))} · ${esc(r.ses)}">R</a>` : '<span class="mc-b">R</span>'; }
+      if(!r) return '<span class="mc-b">R</span>';
+      const hecho = r.eps != null && r.est != null, bien = hecho && r.eps >= r.est;
+      const tit = hecho ? `BPA ${fmtNum(r.eps, 2)} vs ${fmtNum(r.est, 2)} esperado · ${bien ? 'bate' : 'falla'}` : `Presenta ${fmtCorto(fechaDe(r.iso))} · ${r.ses}`;
+      return `<a class="mc-b ${hecho ? (bien ? 'b-ok' : 'b-ko') : 'b-r'}" href="https://www.nasdaq.com/market-activity/stocks/${b}/earnings" target="_blank" rel="noopener" title="${esc(tit)}">R</a>`; }
     if(tipo === 'I'){ const x = (mcInsiders[t] || [])[0];
-      return x ? `<a class="mc-b b-i" href="https://www.nasdaq.com/market-activity/stocks/${b}/insider-activity" target="_blank" rel="noopener" title="${x.venta ? 'Venta' : 'Compra'} de insider · ${esc(x.vTxt)}">I</a>` : '<span class="mc-b">I</span>'; }
+      return x ? `<a class="mc-b ${x.venta ? 'b-ko' : 'b-ok'}" href="https://www.nasdaq.com/market-activity/stocks/${b}/insider-activity" target="_blank" rel="noopener" title="${x.venta ? 'Venta' : 'Compra'} de insider · ${esc(x.vTxt)}">I</a>` : '<span class="mc-b">I</span>'; }
     return '';
   };
   const filas = lista.map(p => {
@@ -2316,12 +2331,18 @@ function pintarMiCartera(){
       return `<div class="mc-li"><b>${esc(t)}</b> <span class="${x.venta ? 'neg' : 'pos'}">${x.venta ? 'venta' : 'compra'} ${esc(x.vTxt)}</span></div>`;
     }).join('') : '<div class="vacio">Sin movimientos.</div>'}</div></div>`;
 
+  const REP = [['CORE', ['CORE'], 'var(--verde)'], ['SWING', ['SWING'], 'var(--pos)'], ['RISKY', ['QF','OPCIONES'], 'var(--alarma)']];
+  const repTot = mcPos.reduce((a, p) => a + (p.inv || 0), 0);
+  const rep = REP.map(([n, ps, c]) => { const v = mcPos.filter(p => ps.includes(p.port)).reduce((a, p) => a + (p.inv || 0), 0); return {n, ps, c, v, w: v/(repTot || 1)}; });
+  const ladoRep = `<div class="card mc-side"><div class="card-cab">Reparto</div><div class="card-cuerpo">
+    <div class="mc-rep">${rep.map(r => `<i style="width:${r.w*100}%;background:${r.c}"></i>`).join('')}</div>
+    ${rep.map(r => `<div class="mc-rep-f"><b style="background:${r.c}"></b><span>${r.n}${r.ps.length > 1 ? ' <small style="color:var(--tenue);font-size:11px">QF + opciones</small>' : ''}</span><em>${(r.w*100).toFixed(1)}%</em><small class="am">${Math.round(r.v).toLocaleString('es-ES')}</small></div>`).join('')}</div></div>`;
   const ladoFng = `<div class="card mc-side"><div class="card-cab">Fear &amp; Greed</div><div class="card-cuerpo mc-fng">${fngGauge('Bolsa', fng && fng.bolsa)}${fngGauge('Cripto', fng && fng.cripto)}</div></div>`;
   const sub = `<div class="mc-sub">${[['gen','GENERAL'],['fund','FUNDAMENTAL'],['tec','TÉCNICO']].map(([k, l]) => `<button class="${mcVista === k ? 'on' : ''}" data-mc-vista="${k}">${l}</button>`).join('')}</div>`;
   const cuerpo = mcVista === 'fund' ? tablaFundMC(lista) : mcVista === 'tec' ? tablaTecMC(lista) : tabla;
   el.innerHTML = cab + mercado + `<div class="mc-grid"><div>${pestanas}${sub}${cuerpo}
     </div>
-    <aside>${ladoFng}${ladoSec}${ladoSub}${ladoRes}${ladoIns}</aside></div>`;
+    <aside>${ladoRep}${ladoFng}${ladoSec}${ladoSub}${ladoRes}${ladoIns}</aside></div>`;
 }
 $('#micartera').addEventListener('click', e => {
   const t = (s) => e.target.closest(s); let b;
