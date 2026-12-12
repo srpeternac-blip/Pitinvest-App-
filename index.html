@@ -2419,7 +2419,7 @@ function pintarMic(){
     <div class="cd-side"><h3>MEJORES</h3>${mejores.map(p => linea(p, pc(p.pct))).join('')}</div>
     <div class="cd-side"><h3>PEORES</h3>${peores.map(p => linea(p, pc(p.pct))).join('')}</div></div>`;
   // Posiciones, plegadas
-  const posTabla = micVerPos ? `<div class="cd-wrap" style="margin-top:10px"><div class="cd-scroll"><table class="cd-tabla" data-ak="mic-pos"><thead><tr><th class="l">INSTRUMENTO</th><th class="l">CARTERA</th><th class="l">NOMBRE</th><th>PESO</th><th>VALOR (€)</th><th>% PYG</th></tr></thead><tbody>${
+  const posTabla = micVerPos ? `<div class="cd-wrap" style="margin-top:10px"><div class="cd-scroll"><table class="cd-tabla" data-ak="mic-pos"><thead><tr><th class="l">TICKER</th><th class="l">CARTERA</th><th class="l">NOMBRE</th><th>PESO</th><th>VALOR (€)</th><th>% PYG</th></tr></thead><tbody>${
       [...ps].sort((a, b) => b.eur - a.eur).map(p => `<tr><td class="l tk"><b>${esc(String(p.tk).split(':').pop())}</b></td><td class="l sc">${esc(PORT_NOMBRE[p.tab] || p.tab)}</td><td class="l nm">${esc(String(p.nombre || '').toUpperCase())}</td><td>${(p.eur/tot*100).toFixed(1).replace('.', ',')}%</td><td>${NF.format(Math.round(p.eur))}</td><td>${pc(p.pct)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
   const pos = `<button class="mic-plegar" data-mic-pos="1">${micVerPos ? '▾' : '▸'} POSICIONES (${ps.length})</button>${posTabla}`;
   el.innerHTML = top + kpis + `<div class="mic-grid">${porCartera}${porSector}${porPais}</div>${pygMes}${listas}${pos}`;
@@ -2470,7 +2470,7 @@ function pintarCart(){
   const pos = (h, n) => { let k = -1; for(let c = 0; c < d.cols.length; c++) if(d.cols[c] === h && --n < 0){ k = c; break; } return k; };
   const C = {TICKER:pos('TICKER',0), PESO:pos('PESO',0), NOMBRE:pos('NOMBRE',0), CONTRATO:pos('CONTRATO',0), PCTD:pos('%',0), PYGD:pos('PYG',0),
     COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
-  const COLS = [['TICKER','INSTRUMENTO','l'],['PESO','% CARTERA',''],['NOMBRE','NOMBRE','l'],['PCTD','% DÍA',''],['PYGD','PYG DÍA',''],['COSTE','COSTE',''],
+  const COLS = [['TICKER','TICKER','l'],['PESO','PESO',''],['NOMBRE','NOMBRE','l'],['PCTD','% DÍA',''],['PYGD','PYG DÍA',''],['COSTE','COSTE',''],
     ['VALOR','VALOR',''],['PYG','PYG',''],['PCT','% PYG',''],['SECTOR','SECTOR','l'],['DIV','DIV','']].filter(([k]) => C[k] >= 0);
   const conSigno = new Set(['PCTD','PYGD','PYG','PCT']);
   const cT = C.TICKER;
