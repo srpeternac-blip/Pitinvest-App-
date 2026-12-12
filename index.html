@@ -46,6 +46,40 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .ibtn{border:1px solid var(--borde);border-radius:9px;padding:7px 11px;color:var(--media);font-size:15px;background:var(--panel)}
 .ibtn:hover{border-color:#43406d;color:var(--tinta)}
 
+/* ---------- Core · Swing · Risky (SWING 2027, estilo IB) ---------- */
+.cd-wrap{background:#050507;border:1px solid #1d1d26;border-radius:14px;padding:18px 18px 8px}
+.cd-cab{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #1d1d26;margin-bottom:6px}
+.cd-tit{font-family:var(--disp);font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.cd-tit small{display:block;font-family:var(--mono);font-size:12px;color:var(--tenue);font-weight:500;margin-top:6px;letter-spacing:.06em}
+.cd-k{display:flex;flex-direction:column;gap:4px;min-width:110px}
+.cd-k span{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:#8a8aa0;text-transform:uppercase}
+.cd-k b{font-family:var(--mono);font-size:20px;font-weight:600}
+.cd-grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px;align-items:start}
+.cd-tabla{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.cd-tabla th{font-size:10.5px;letter-spacing:.06em;color:#8a8aa0;font-weight:500;text-align:right;padding:9px 6px;border-bottom:1px solid #26262f;white-space:nowrap;position:sticky;top:0;background:#050507}
+.cd-tabla td{padding:8px 6px;border-bottom:1px solid #15151c;text-align:right;white-space:nowrap}
+.cd-tabla th.l,.cd-tabla td.l{text-align:left}
+.cd-tabla tbody tr:hover td{background:#0e0e15}
+.cd-tabla td.tk{font-weight:700;color:var(--tinta)} .cd-tabla td.nm{font-family:var(--sans);color:var(--media);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.cd-scroll{overflow-x:auto}
+.cd-r{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-weight:800;font-size:11.5px;border:1px solid #2a2a35;color:#6b6b80;background:transparent}
+.cd-r.r-bien{background:rgba(74,222,128,.16);border-color:#4ade80;color:#4ade80}
+.cd-r.r-mal{background:rgba(255,95,77,.16);border-color:#ff5f4d;color:#ff5f4d}
+.cd-r.r-medio{background:rgba(247,184,60,.16);border-color:#f7b83c;color:#f7b83c}
+.cd-r.i-c{background:rgba(74,222,128,.16);border-color:#4ade80;color:#4ade80} .cd-r.i-v{background:rgba(255,95,77,.16);border-color:#ff5f4d;color:#ff5f4d}
+button.cd-r{cursor:pointer}
+.cd-det td{background:#0b0b12!important;text-align:left;white-space:normal;font-family:var(--sans);font-size:13px;padding:12px 14px;color:var(--media)}
+.cd-det .resline{margin-bottom:6px}
+.cd-sub{font-family:var(--disp);font-size:16px;font-weight:800;margin:22px 0 8px;letter-spacing:.02em}
+.cd-dist{padding:2px 7px;border-radius:6px} .cd-dist.d-zona{background:rgba(74,222,128,.18);color:#4ade80} .cd-dist.d-cerca{background:rgba(247,184,60,.18);color:#f7b83c} .cd-dist.d-lejos{color:#a9a7c4}
+.cd-alerta{margin-left:6px;color:#ff5f4d;font-weight:800}
+.cd-side{background:#050507;border:1px solid #1d1d26;border-radius:14px;padding:14px;margin-bottom:14px}
+.cd-side h3{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#8a8aa0;font-weight:600;margin-bottom:10px}
+.cd-ev{display:grid;grid-template-columns:54px 1fr;gap:2px 10px;padding:7px 0;border-bottom:1px solid #15151c;font-size:13px}
+.cd-ev:last-child{border-bottom:0} .cd-ev .d{font-family:var(--mono);color:#8a8aa0;font-size:11.5px;padding-top:2px} .cd-ev b{color:var(--tinta)} .cd-ev small{grid-column:2;color:var(--tenue)}
+#cart .pos{color:var(--verde)} #cart .neg{color:var(--alarma)} #mercado .pos{color:var(--verde)} #mercado .neg{color:var(--alarma)}
+@media(max-width:1180px){.cd-grid{grid-template-columns:minmax(0,1fr)}}
+
 /* ---------- Menú ---------- */
 .shell{display:grid;grid-template-columns:var(--menu) minmax(0,1fr);min-height:calc(100vh - var(--hdr))}
 .menu{border-right:1px solid var(--borde);background:var(--banda);display:flex;flex-direction:column;
@@ -58,8 +92,16 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .nv.on{background:var(--alto);color:var(--tinta);font-weight:600}
 .nv.on .mk{background:var(--pos)}
 .nv-sep{height:1px;background:var(--borde);margin:9px 12px;flex:none}
-.nv-grupo{font-family:var(--disp);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);padding:14px 12px 5px;flex:none}
-.nv-grupo:first-child{padding-top:2px}
+.nv-bloque{--bc:var(--pos);display:flex;flex-direction:column;gap:2px;flex:none;margin-bottom:12px;padding:0 0 7px;border-radius:12px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bc) 13%,transparent),color-mix(in srgb,var(--bc) 4%,transparent));
+  border:1px solid color-mix(in srgb,var(--bc) 32%,transparent);overflow:hidden}
+.nv-bloque.b-cartera{--bc:#4ade80}.nv-bloque.b-macro{--bc:#f7b83c}.nv-bloque.b-fichas{--bc:#a78bfa}
+.nv-grupo{font-family:var(--disp);font-size:21px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--bc);
+  padding:11px 14px 9px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--bc) 28%,transparent);
+  background:color-mix(in srgb,var(--bc) 12%,transparent);flex:none}
+.nv-bloque .nv{padding:8px 14px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.nv-bloque .nv.on{background:color-mix(in srgb,var(--bc) 22%,transparent);color:var(--tinta)}
+.nv-bloque .nv.on .mk{background:var(--bc)}
 
 .fpanel{display:none;flex-direction:column;min-height:0;flex:none;margin-top:6px}
 .fpanel.on{display:flex}
@@ -685,7 +727,8 @@ h4.sec:first-child{margin-top:0}
   .nv{width:auto;white-space:nowrap;padding:9px 13px}
   .nv .mk{display:none}
   .nv-sep{display:none}
-  .nv-grupo{padding:9px 2px 9px 8px;align-self:center;white-space:nowrap}
+  .nv-bloque{flex-direction:row;align-items:center;margin:0 4px 0 0;padding:0 4px 0 0}
+  .nv-grupo{padding:9px 10px;margin:0 4px 0 0;border-bottom:0;border-right:1px solid color-mix(in srgb,var(--bc) 28%,transparent);font-size:12px;white-space:nowrap}
   .fpanel{margin-top:0;border-top:1px solid var(--borde2)}
   .fpanel.on{display:none}
   body.movil-fichas .fpanel.on{display:flex}
@@ -730,21 +773,27 @@ h4.sec:first-child{margin-top:0}
 <div class="shell">
   <nav class="menu">
     <div class="menu-nav">
-      <div class="nv-grupo">Cartera</div>
-      <button class="nv on" data-view="rend"><span class="mk"></span>Mi Cartera</button>
-      <button class="nv" data-view="core"><span class="mk"></span>Core</button>
-      <button class="nv" data-view="swing"><span class="mk"></span>Swing</button>
-      <button class="nv" data-view="risky"><span class="mk"></span>Risky</button>
-      <button class="nv" data-view="mercado"><span class="mk"></span>Mercado</button>
-      <button class="nv" data-view="cal"><span class="mk"></span>Calendario</button>
-      <button class="nv" data-view="pt-dividendos"><span class="mk"></span>Dividendos</button>
-      <div class="nv-grupo">Macro</div>
-      <button class="nv" data-view="macro"><span class="mk"></span>Datos</button>
-      <button class="nv" data-view="semaforo"><span class="mk"></span>Semáforo</button>
-      <div class="nv-grupo">Fichas</div>
-      <button class="nv" data-view="fichas"><span class="mk"></span>Fichas</button>
-      <button class="nv" data-view="analisis"><span class="mk"></span>Análisis fundamental</button>
-      <button class="nv" data-view="pt-busqueda"><span class="mk"></span>Momentum</button>
+      <div class="nv-bloque b-cartera">
+        <div class="nv-grupo">Cartera</div>
+        <button class="nv on" data-view="rend"><span class="mk"></span>Mi Cartera</button>
+        <button class="nv" data-view="core"><span class="mk"></span>Core</button>
+        <button class="nv" data-view="swing"><span class="mk"></span>Swing</button>
+        <button class="nv" data-view="risky"><span class="mk"></span>Risky</button>
+        <button class="nv" data-view="mercado"><span class="mk"></span>Mercado</button>
+        <button class="nv" data-view="cal"><span class="mk"></span>Calendario</button>
+        <button class="nv" data-view="pt-dividendos"><span class="mk"></span>Dividendos</button>
+      </div>
+      <div class="nv-bloque b-macro">
+        <div class="nv-grupo">Macro</div>
+        <button class="nv" data-view="macro"><span class="mk"></span>Datos</button>
+        <button class="nv" data-view="semaforo"><span class="mk"></span>Semáforo</button>
+      </div>
+      <div class="nv-bloque b-fichas">
+        <div class="nv-grupo">Fichas</div>
+        <button class="nv" data-view="fichas"><span class="mk"></span>Fichas</button>
+        <button class="nv" data-view="analisis"><span class="mk"></span>Análisis fundamental</button>
+        <button class="nv" data-view="pt-busqueda"><span class="mk"></span>Momentum</button>
+      </div>
     </div>
 
     <div class="fpanel" id="fpanel">
@@ -761,6 +810,7 @@ h4.sec:first-child{margin-top:0}
     <section class="view" id="view-tareas"><div class="wrap" id="tareas"></div></section>
     <section class="view" id="view-micartera"><div class="wrap ancho" id="micartera"></div></section>
     <section class="view on" id="view-rend"><div class="wrap ancho" id="rend"></div></section>
+    <section class="view" id="view-cart"><div class="wrap ancho" id="cart"></div></section>
     <section class="view" id="view-mercado"><div class="wrap ancho" id="mercado"></div></section>
     <section class="view" id="view-semaforo"><div class="wrap ancho" id="semaforo"></div></section>
     <section class="view pt-view" id="view-pt-dividendos"></section>
@@ -1305,7 +1355,7 @@ async function cargarSemana(off){
   if(fallo) semanasPedidas.delete(off);       // si un día falló, se reintenta al volver a la semana
   if(vista === 'cal') pintarCalendario();
   if(vista === 'eventos') pintarEventos();
-  if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart();
   pintarAgenda();
 }
 
@@ -1345,7 +1395,7 @@ async function cargarResultadosMios(){
   if(!workerUrl) return;
   try{
     const c = JSON.parse(localStorage.getItem(LS_MIAS) || 'null');
-    if(c && Date.now() - c.ts < 12*3600*1000 && c.datos){ misFechas = c.datos; misEventos = c.eventos || {}; pintarCalendario(); pintarAgenda(); pintarEventos(); return; }
+    if(c && Date.now() - c.ts < 12*3600*1000 && c.datos){ misFechas = c.datos; misEventos = c.eventos || {}; pintarCalendario(); pintarAgenda(); pintarEventos(); if(vista === 'cart') pintarCart(); return; }
   }catch(e){}
   const lista = [...new Set([...cartera.map(x => x.TICKER), ...fichas.map(x => x.TICKER.toUpperCase())])];
   const datos = {}, eventos = {};
@@ -1370,7 +1420,7 @@ async function cargarResultadosMios(){
   }));
   misFechas = datos; misEventos = eventos;
   try{ localStorage.setItem(LS_MIAS, JSON.stringify({ts:Date.now(), datos, eventos})); }catch(e){}
-  pintarCalendario(); pintarAgenda(); pintarEventos();
+  pintarCalendario(); pintarAgenda(); pintarEventos(); if(vista === 'cart') pintarCart();
 }
 /* Lo de Nasdaq más las suyas que Yahoo coloque ese día y Nasdaq no traiga */
 function resultadosDelDia(iso){
@@ -1917,7 +1967,7 @@ async function mcCargarInd(){
       const i = j?.quoteSummary?.result?.[0]?.assetProfile?.industry; if(i) mcInd[t] = {i, ts:Date.now()}; }catch(e){}
   });
   try{ localStorage.setItem('pitinvest_ind', JSON.stringify(mcInd)); }catch(e){}
-  if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart();
 }
 let mcMetrics = {}, mcInsiders = {}, mcPrimas = {}, mcPrimasTs = 0, mcMercado = null;
 try{ mcPort = localStorage.getItem('pitinvest_mc_port') || 'ALL'; }catch(e){}
@@ -2017,7 +2067,7 @@ async function cargarMercadoMC(){
         return last == null || !prev ? {...x, v:null, d:null} : {...x, v:last, d:(last-prev)/prev}; })
       .catch(() => ({...x, v:null, d:null}))));
   }catch(e){ mcMercado = []; }
-  if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart();
   if(vista === 'mercado') pintarMercado();
 }
 /* P&L vivo de OPCIONES: la hoja lo lleva a mano, se calcula con la prima real */
@@ -2074,7 +2124,7 @@ async function mcCargarInsiders(){
       if(ok.length) mcInsiders[t] = ok.sort((a,b) => b.v - a.v);
     }catch(e){}
   });
-  if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart();
 }
 /* Precio de hoy: en sesión o pre-market */
 async function mcEscanear(){
@@ -2094,7 +2144,7 @@ async function mcEscanear(){
     }catch(e){}
     if(++hechos % 8 === 0 && vista === 'micartera') pintarMiCartera();
   });
-  if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart();
 }
 /* Resultados de esta semana y la siguiente, del calendario que ya carga la app */
 function mcResultados(tset){
@@ -2122,11 +2172,12 @@ async function cargarFng(){
     o.cripto = {valor: +j.data[0].value, estado: j.data[0].value_classification, previo: j.data[1] ? +j.data[1].value : null}; }catch(e){}
   if(FNG_URL){ try{ const j = await (await fetch(FNG_URL, {signal: AbortSignal.timeout(10000)})).json();
     if(j.bolsa) o.bolsa = j.bolsa; if(!o.cripto && j.cripto) o.cripto = j.cripto; }catch(e){} }
-  fng = o; if(vista === 'micartera') pintarMiCartera(); if(vista === 'mercado') pintarMercado();
+  fng = o; if(vista === 'micartera') pintarMiCartera(); if(vista === 'cart') pintarCart(); if(vista === 'mercado') pintarMercado();
 }
 const FNG_ES = {'extreme fear':'Miedo extremo', 'fear':'Miedo', 'neutral':'Neutral', 'greed':'Codicia', 'extreme greed':'Codicia extrema'};
 const fngColor = (v) => v < 25 ? '#ff5f4d' : v < 45 ? '#ff9f45' : v <= 55 ? '#a9a7c4' : v < 75 ? '#9be3b4' : '#4ade80';
 function tiraMercado(){
+  const pctTxt = (x, d = 1) => x == null ? '—' : `<span class="${x >= 0 ? 'pos' : 'neg'}">${(x > 0 ? '+' : '') + (x*100).toFixed(d)}%</span>`;
   return mcMercado ? `<div class="mc-mkt">${mcMercado.map(x => {
       const val = x.v == null ? '—' : ['BTC-USD','ES=F','NQ=F','RTY=F'].includes(x.s) ? Math.round(x.v).toLocaleString('es-ES') : x.s === '^TNX' ? x.v.toFixed(2) + '%' : x.v.toFixed(2);
       return `<div class="mc-mi"><div class="mc-mn">${esc(x.n)}</div><div class="mc-mc">${x.d == null ? '—' : pctTxt(x.d, 2)}</div><div class="mc-mv">${val}</div></div>`;
@@ -2151,6 +2202,142 @@ function fngGauge(titulo, d){
     <div class="fng-v" style="color:${fngColor(d.valor)}">${Math.round(d.valor)}</div><div class="fng-e" style="color:${fngColor(d.valor)}">${esc(est)}</div>
     ${d.previo != null ? `<div class="fng-p">Ayer ${Math.round(d.previo)}</div>` : ''}</div>`;
 }
+/* ═══════════ CORE · SWING · RISKY ═══════════
+   Leen su pestaña del SWING 2027 a través del worker y enseñan las cifras tal
+   cual vienen del Sheet, sin recalcular nada. Risky es la pestaña OPCIONES. */
+let cdTab = 'CORE', cdDatos = {}, cdCargando = {}, cdError = {}, cdAbierta = null;
+function cdParse(txt){
+  const rows = String(txt || '').split('\n').map(mcLinea), out = {cab:null, cols:[], filas:[]};
+  for(let i = 0; i < Math.min(rows.length, 8); i++){
+    const up = rows[i].map(c => c.toUpperCase().trim()), ci = up.indexOf('PYG NO REALIZADAS');
+    if(ci >= 0 && rows[i+1]){ const v = rows[i+1], ti = up.findIndex(c => c), cc = up.indexOf('CASH');
+      out.cab = {titulo: rows[i][ti], valor: v[ti], pyg: v[ci], diaria: v[ci+1], cash: cc >= 0 ? v[cc] : ''}; break; }
+  }
+  let hi = -1;
+  for(let i = 0; i < Math.min(rows.length, 12); i++){
+    const up = rows[i].map(c => c.toUpperCase().trim());
+    if(up.includes('TICKER') && up.includes('NOMBRE')){ hi = i; break; }
+  }
+  if(hi < 0) return out;
+  const idx = rows[hi].map((h, c) => h.trim() ? c : -1).filter(c => c >= 0);
+  out.cols = idx.map(c => rows[hi][c].trim().toUpperCase());
+  const cT = out.cols.indexOf('TICKER');
+  let vacias = 0;
+  for(let i = hi + 1; i < rows.length; i++){
+    const r = idx.map(c => (rows[i][c] || '').trim());
+    if(!r.some(x => x)){ if(++vacias >= 3) break; continue; }
+    vacias = 0;
+    if(!r[cT]) continue;
+    out.filas.push(r);
+  }
+  return out;
+}
+async function cargarCart(forzar){
+  const tab = cdTab;
+  if(cdCargando[tab] || (cdDatos[tab] && !forzar)) return;
+  if(!workerUrl){ cdError[tab] = 'SIN_WORKER'; pintarCart(); return; }
+  cdCargando[tab] = true; cdError[tab] = ''; pintarCart();
+  try{
+    const r = await fetch(workerUrl.replace(/\/+$/, '') + '/sheet?tab=' + tab, {signal: AbortSignal.timeout(20000)});
+    if(!r.ok) throw new Error('el worker respondió ' + r.status);
+    const d = cdParse(await r.text());
+    if(!d.filas.length) throw new Error('la pestaña ' + tab + ' no trae posiciones');
+    if(!d.cab) throw new Error('la pestaña ' + tab + ' no tiene la cabecera del SWING 2027 (¿el worker sigue leyendo el 2026?)');
+    cdDatos[tab] = d;
+  }catch(e){ cdError[tab] = e.message; }
+  cdCargando[tab] = false; pintarCart();
+}
+/* Ficha de un ticker del Sheet (con o sin bolsa delante) */
+function cdFicha(tk){
+  const o = String(tk).toUpperCase(), b = o.includes(':') ? o.split(':')[1] : o;
+  return fichas.find(f => String(f.SIMBOLO_GF || '').toUpperCase() === o) || fichas.find(f => String(f.TICKER || '').toUpperCase() === b) || null;
+}
+const cdNum = (s) => { const n = mcDinero(s); return n == null ? null : n; };
+const cdSigno = (s) => { const n = cdNum(s); return n == null || n === 0 ? '' : n > 0 ? 'pos' : 'neg'; };
+function cdInsider(tk){
+  const b = String(tk).toUpperCase().split(':').pop();
+  const k = Object.keys(mcInsiders || {}).find(t => mcBase(t) === b && !t.includes('.'));
+  return k ? mcInsiders[k][0] : null;
+}
+function cdEventos(tks){
+  const dias = semanaLV(0), isos = dias.map(aISO), out = [];
+  tks.forEach(tk => {
+    const f = cdFicha(tk), b = String(tk).toUpperCase().split(':').pop(), clave = f ? String(f.TICKER).toUpperCase() : b, ev = misEventos[clave] || {};
+    const fechas = new Set(misFechas[clave] || []);
+    isos.forEach(iso => (resultadosTodos[iso] || []).forEach(x => { if(x.ticker === b && !String(tk).includes(':')) fechas.add(iso); }));
+    [...fechas].filter(iso => isos.includes(iso)).forEach(iso => {
+      const ns = (resultadosTodos[iso] || []).find(x => x.ticker === b);
+      out.push({iso, tk: b, txt: 'Resultados', sub: ns && ns.sesion === 'BMO' ? 'Pre-market' : ns && ns.sesion === 'AMC' ? 'Post-market' : 'Hora por confirmar'});
+    });
+    if(ev.ex && isos.includes(ev.ex)) out.push({iso: ev.ex, tk: b, txt: 'Ex-dividendo', sub: ''});
+    if(ev.pago && isos.includes(ev.pago)) out.push({iso: ev.pago, tk: b, txt: 'Pago de dividendo', sub: ''});
+  });
+  return out.sort((a, c) => a.iso.localeCompare(c.iso) || a.tk.localeCompare(c.tk));
+}
+function pintarCart(){
+  const el = $('#cart'); if(!el || vista !== 'cart') return;
+  const tab = cdTab, nombre = PORT_NOMBRE[tab] || tab, d = cdDatos[tab], err = cdError[tab];
+  const top = `<div class="espectro"></div><div class="scr-h"><div><h1>${esc(nombre)}</h1></div>
+    <button class="btn-mini mc-ref" data-cd-ref="1">${cdCargando[tab] ? '<span class="spin"></span> Cargando' : 'Actualizar'}</button></div>`;
+  if(err === 'SIN_WORKER'){ el.innerHTML = top + '<div class="err">Esta pantalla sale del worker. Pulsa el engranaje de arriba y pega su URL.</div>'; return; }
+  if(err){ el.innerHTML = top + `<div class="err">No se pudo leer ${esc(tab)} del SWING 2027: ${esc(err)}</div>`; return; }
+  if(!d){ el.innerHTML = top + '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando…</div></div>'; return; }
+  const c = d.cab, peso = (String(c.titulo).match(/(\d+[.,]?\d*)\s*%/) || [])[1];
+  const k = (lab, val, cls) => `<div class="cd-k"><span>${lab}</span><b class="${cls || ''}">${esc(val || '—')}</b></div>`;
+  const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre)}<small>${peso ? 'PESO ' + esc(peso) + '% DE LA CARTERA' : ''}</small></div>
+    ${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}${k('Peso', peso ? peso + '%' : '')}</div>`;
+  // Cabeceras como el Sheet; las dos primeras «% / PyG» son las del día
+  let vistoPct = false, vistoPyg = false;
+  const tit = d.cols.map(h => { if(h === '%' && !vistoPct){ vistoPct = true; return '% DÍA'; } if(h === 'PYG' && !vistoPyg){ vistoPyg = true; return 'PYG DÍA'; } return h; });
+  const izq = new Set(['TICKER','NOMBRE','CONTRATO','DIVISA','SECTOR']);
+  const conSigno = new Set(['% DÍA','PYG DÍA','PYG','%']);
+  const cT = d.cols.indexOf('TICKER');
+  const filas = d.filas.map((r, i) => {
+    const tk = r[cT], f = cdFicha(tk), com = f && has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
+    const rCls = com && com.cls ? com.cls : '', ins = cdInsider(tk), clave = tab + '|' + i;
+    const celdas = r.map((v, j) => { const h = tit[j], cls = (izq.has(h) ? 'l ' : '') + (h === 'TICKER' ? 'tk ' : h === 'NOMBRE' ? 'nm ' : '') + (conSigno.has(h) ? cdSigno(v) : '');
+      return `<td class="${cls}" ${h === 'NOMBRE' ? `title="${esc(v)}"` : ''}>${esc(v)}</td>`; }).join('');
+    const rBtn = f ? `<button class="cd-r ${rCls}" data-cd-r="${esc(clave)}" title="Últimos resultados">R</button>` : '<span class="cd-r" title="Sin ficha">R</span>';
+    const iBtn = ins ? `<a class="cd-r ${ins.venta ? 'i-v' : 'i-c'}" href="https://www.nasdaq.com/market-activity/stocks/${esc(String(tk).split(':').pop().toLowerCase())}/insider-activity" target="_blank" rel="noopener" title="${ins.venta ? 'Venta' : 'Compra'} de insider · ${esc(ins.vTxt)}">I</a>` : '<span class="cd-r">I</span>';
+    let det = '';
+    if(cdAbierta === clave && f){
+      const signo = (v) => { const n = num((String(v).match(/^[+-]?\d[\d.,]*/) || [''])[0]); return n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : ''; };
+      const rp = (v) => has(v) ? `<span class="${signo(v)}">${esc(v)}</span>` : '—';
+      const prox = proxResultados(f);
+      det = `<tr class="cd-det"><td colspan="${r.length + 2}">
+        ${has(f.RES_BPA) || has(f.RES_VENTAS) || com ? `<div class="resline"><b>Ventas</b> ${rp(f.RES_VENTAS)} <span class="gion">—</span> <b>BPA</b> ${rp(f.RES_BPA)} ${com && com.tit ? `<span class="rver ${com.cls}">${esc(com.tit)}</span>` : ''}</div>${com ? com.cuerpo : ''}` : '<div>Resultados pendientes de registrar.</div>'}
+        <div style="margin-top:8px"><b>Próximos resultados:</b> ${prox ? esc(prox.txt) + (prox.choque ? ` <span class="neg">· ${esc(prox.choque)}</span>` : '') : 'sin fecha conocida'}</div></td></tr>`;
+    }
+    return `<tr>${celdas}<td>${rBtn}</td><td>${iBtn}</td></tr>${det}`;
+  }).join('');
+  const tabla = `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${tit.map(h => `<th class="${izq.has(h) ? 'l' : ''}">${esc(h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+  // En espera: la watchlist que tiene esta cartera como destino
+  const destino = (f) => String(f.CARTERA || '').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim());
+  const espera = fichas.filter(f => String(f.ESTADO || '').toLowerCase() === 'watchlist' && destino(f).includes(tab))
+    .map(f => ({f, de: distEntrada(f)})).sort((a, b) => ((b.de && b.de.d) ?? -9) - ((a.de && a.de.d) ?? -9));
+  const filasE = espera.map(({f, de}) => {
+    const cls = !de ? '' : de.d >= 0 ? 'd-zona' : -de.d <= CERCA ? 'd-cerca' : 'd-lejos', alerta = de && (de.d >= 0 || -de.d <= 0.03);
+    const p = num(f.PRECIO), ins = cdInsider(f.TICKER), com = has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
+    return `<tr><td class="l tk">${esc(f.TICKER)}</td><td class="l nm" title="${esc(nombreDe(f))}">${esc(nombreDe(f))}</td>
+      <td>${p == null ? '—' : esc(fmtNum(p, p >= 100 ? 0 : 2))}</td><td>${has(f.ENTRADA_1) ? esc(String(f.ENTRADA_1).trim()) : '—'}</td>
+      <td>${de ? `<span class="cd-dist ${cls}">${esc(de.txt)}</span>${alerta ? '<span class="cd-alerta" title="Cerca de la entrada">!</span>' : ''}` : '—'}</td>
+      <td><span class="cd-r ${com && com.cls ? com.cls : ''}">R</span></td><td>${ins ? `<span class="cd-r ${ins.venta ? 'i-v' : 'i-c'}">I</span>` : '<span class="cd-r">I</span>'}</td></tr>`;
+  }).join('');
+  const tablaE = `<div class="cd-sub">En espera</div>` + (espera.length
+    ? `<div class="cd-scroll"><table class="cd-tabla"><thead><tr><th class="l">TICKER</th><th class="l">NOMBRE</th><th>PRECIO</th><th>ENTRADA</th><th>DISTANCIA</th><th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
+    : '<div class="vacio" style="padding:10px 0">Ninguna empresa de la watchlist tiene esta cartera como destino.</div>');
+  // Lateral: sectores (por peso del Sheet) y eventos de la semana
+  const cP = d.cols.indexOf('PESO'), cS = d.cols.indexOf('SECTOR'), por = {}; let tw = 0;
+  d.filas.forEach(r => { const w = mcNum(r[cP]) || 0, s = (r[cS] || '—').toUpperCase(); por[s] = (por[s] || 0) + w; tw += w; });
+  const secs = Object.entries(por).sort((a, b) => b[1] - a[1]);
+  const ladoSec = `<div class="cd-side"><h3>SECTORES</h3>${secs.map(([s, w]) => `<div class="mc-sec"><div class="mc-sec-top"><span>${esc(s)}</span><span>${(w/(tw || 1)*100).toFixed(1)}%</span></div><div class="mc-sec-bar"><i style="width:${Math.min(w/(tw || 1)*100, 100)}%"></i></div></div>`).join('')}</div>`;
+  const evs = cdEventos(d.filas.map(r => r[cT]));
+  const ladoEv = `<div class="cd-side"><h3>ESTA SEMANA</h3>${evs.length ? evs.map(e => { const f = fechaDe(e.iso);
+      return `<div class="cd-ev"><span class="d">${esc(DIAS[f.getDay()].slice(0,3).toUpperCase() + ' ' + f.getDate())}</span><span><b>${esc(e.tk)}</b> · ${esc(e.txt)}</span>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div>`; }).join('')
+    : '<div class="vacio">Nada esta semana.</div>'}</div>`;
+  el.innerHTML = top + `<div class="cd-grid"><div><div class="cd-wrap">${cab}${tabla}</div>${tablaE}</div><aside>${ladoSec}${ladoEv}</aside></div>`;
+}
+
 /* —— Mi Cartera · Fundamental y Técnico por posición ——
    Una empresa en dos carteras se calcula una vez. Se guarda en el navegador
    (fundamental 1 día, técnico 6 horas) para que abra al momento. */
@@ -3651,8 +3838,8 @@ function abrirPitrader(v){
 const PORT_VISTA = {core:'CORE', swing:'SWING', risky:'OPCIONES'};
 const PORT_NOMBRE = {CORE:'Core', SWING:'Swing', OPCIONES:'Risky'};
 function irA(v){
-  const port = PORT_VISTA[v], sec = port ? 'micartera' : v;
-  vista = sec; if(port) mcPort = port;
+  const port = PORT_VISTA[v], sec = port ? 'cart' : v;
+  vista = sec; if(port) cdTab = port;
   document.querySelectorAll('.nv').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + sec));
   $('#fpanel').classList.toggle('on', v === 'fichas');
@@ -3662,6 +3849,7 @@ function irA(v){
   if(v === 'macro'){ pintarMacro(); cargarMacroSemana(offMacro); }
   if(v.startsWith('pt-')) abrirPitrader(v);
   if(sec === 'micartera') cargarMiCartera();
+  if(sec === 'cart'){ pintarCart(); cargarCart(); cargarMiCartera(); cargarSemana(0); }
   if(v === 'mercado'){ pintarMercado(); if(workerUrl) cargarMercadoMC(); cargarFng(); }
   if(v === 'rend') cargarRendimiento();
   if(v === 'semaforo') cargarSemaforo();
@@ -3714,6 +3902,10 @@ $('#fEstado').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidden = !query; pintarLista(); });
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
+$('#cart').addEventListener('click', e => {
+  if(e.target.closest('[data-cd-ref]')){ cargarCart(true); return; }
+  const r = e.target.closest('[data-cd-r]'); if(r){ cdAbierta = cdAbierta === r.dataset.cdR ? null : r.dataset.cdR; pintarCart(); }
+});
 $('#mercado').addEventListener('click', e => { if(e.target.closest('[data-mk-ref]')){ fngTs = 0; pintarMercado(); cargarMercadoMC(); cargarFng(); } });
 $('#aGo').addEventListener('click', buscarA);
 $('#aq').addEventListener('keydown', e => { if(e.key === 'Enter') buscarA(); });
