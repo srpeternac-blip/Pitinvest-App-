@@ -78,6 +78,7 @@ button.cd-r{cursor:pointer}
 .cd-side h3{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#8a8aa0;font-weight:600;margin-bottom:10px}
 .cd-ev{display:grid;grid-template-columns:54px 1fr;gap:2px 10px;padding:7px 0;border-bottom:1px solid #15151c;font-size:13px}
 .cd-ev:last-child{border-bottom:0} .cd-ev .d{font-family:var(--mono);color:#8a8aa0;font-size:11.5px;padding-top:2px} .cd-ev b{color:var(--tinta)} .cd-ev small{grid-column:2;color:var(--tenue)}
+.mk-wrap{max-width:620px}.mk-tabla td{font-size:15px;padding:11px 8px}.mk-tabla td.l{font-family:var(--sans);font-weight:600;color:var(--tinta)}.mk-tabla .tenue{color:var(--tenue);font-size:12.5px}.mk-sep td{border-bottom:1px solid #26262f;padding:4px}
 #cart .pos{color:var(--verde)} #cart .neg{color:var(--alarma)} #mercado .pos{color:var(--verde)} #mercado .neg{color:var(--alarma)}
 @media(max-width:1180px){.cd-grid{grid-template-columns:minmax(0,1fr)}}
 
@@ -2177,19 +2178,21 @@ async function cargarFng(){
 }
 const FNG_ES = {'extreme fear':'Miedo extremo', 'fear':'Miedo', 'neutral':'Neutral', 'greed':'Codicia', 'extreme greed':'Codicia extrema'};
 const fngColor = (v) => v < 25 ? '#ff5f4d' : v < 45 ? '#ff9f45' : v <= 55 ? '#a9a7c4' : v < 75 ? '#9be3b4' : '#4ade80';
-function tiraMercado(){
-  const pctTxt = (x, d = 1) => x == null ? '—' : `<span class="${x >= 0 ? 'pos' : 'neg'}">${(x > 0 ? '+' : '') + (x*100).toFixed(d)}%</span>`;
-  return mcMercado ? `<div class="mc-mkt">${mcMercado.map(x => {
-      const val = x.v == null ? '—' : ['BTC-USD','ES=F','NQ=F','RTY=F'].includes(x.s) ? Math.round(x.v).toLocaleString('es-ES') : x.s === '^TNX' ? x.v.toFixed(2) + '%' : x.v.toFixed(2);
-      return `<div class="mc-mi"><div class="mc-mn">${esc(x.n)}</div><div class="mc-mc">${x.d == null ? '—' : pctTxt(x.d, 2)}</div><div class="mc-mv">${val}</div></div>`;
-    }).join('')}</div>` : !workerUrl ? '<div class="err">Las cotizaciones salen del worker. Pulsa el engranaje de arriba y pega su URL.</div>'
-    : '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando cotizaciones…</div></div>';
-}
 function pintarMercado(){
   const el = $('#mercado'); if(!el) return;
-  el.innerHTML = `<div class="espectro"></div><div class="scr-h"><div><h1>Mercado</h1></div>
-      <button class="btn-mini mc-ref" data-mk-ref="1">Actualizar</button></div>` + tiraMercado() +
-    `<div class="card mc-side mk-fng"><div class="card-cab">Fear &amp; Greed</div><div class="card-cuerpo mc-fng">${fngGauge('Bolsa', fng && fng.bolsa)}${fngGauge('Cripto', fng && fng.cripto)}</div></div>`;
+  const top = `<div class="espectro"></div><div class="scr-h"><div><h1>Mercado</h1></div>
+      <button class="btn-mini mc-ref" data-mk-ref="1">Actualizar</button></div>`;
+  const pc = (x) => x == null ? '—' : `<span class="${x >= 0 ? 'pos' : 'neg'}">${(x > 0 ? '+' : '') + (x*100).toFixed(2).replace('.', ',')}%</span>`;
+  const val = (x) => x.v == null ? '—' : ['BTC-USD','ES=F','NQ=F','RTY=F'].includes(x.s) ? Math.round(x.v).toLocaleString('es-ES')
+    : x.s === '^TNX' ? x.v.toFixed(2).replace('.', ',') + '%' : x.v.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const filas = !workerUrl ? '<tr><td colspan="3" class="neg">Las cotizaciones salen del worker. Pulsa el engranaje de arriba y pega su URL.</td></tr>'
+    : !mcMercado ? '<tr><td colspan="3"><span class="spin"></span> Cargando cotizaciones…</td></tr>'
+    : mcMercado.map(x => `<tr><td class="l">${esc(x.n)}</td><td>${val(x)}</td><td>${pc(x.d)}</td></tr>`).join('');
+  const fg = (lab, d) => { if(!d || d.valor == null || isNaN(d.valor)) return `<tr><td class="l">${lab}</td><td>—</td><td></td></tr>`;
+    const est = FNG_ES[String(d.estado || '').toLowerCase()] || d.estado || '';
+    return `<tr><td class="l">${lab}</td><td style="color:${fngColor(d.valor)}">${Math.round(d.valor)} · ${esc(est)}</td><td class="tenue">${d.previo != null ? 'ayer ' + Math.round(d.previo) : ''}</td></tr>`; };
+  el.innerHTML = top + `<div class="cd-wrap mk-wrap"><table class="cd-tabla mk-tabla"><thead><tr><th class="l">MERCADO</th><th>ÚLTIMO</th><th>CAMBIO HOY</th></tr></thead><tbody>${filas}
+    <tr class="mk-sep"><td colspan="3"></td></tr>${fg('Miedo y codicia · bolsa', fng && fng.bolsa)}${fg('Miedo y codicia · cripto', fng && fng.cripto)}</tbody></table></div>`;
 }
 function fngGauge(titulo, d){
   if(!d || d.valor == null || isNaN(d.valor)) return `<div class="fng"><div class="fng-t">${titulo}</div><div class="fng-v nd">—</div></div>`;
