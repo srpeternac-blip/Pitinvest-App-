@@ -59,6 +59,10 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .cd-tabla th{font-size:10.5px;letter-spacing:.06em;color:#8a8aa0;font-weight:500;text-align:right;padding:8px 7px;border-bottom:1px solid #3a3b42;border-right:1px solid #2e2f35;white-space:nowrap;position:sticky;top:0;background:#26272c;color:#c9cad1;font-weight:600}
 .cd-tabla td{padding:6px 7px;border-bottom:1px solid #2a2b30;border-right:1px solid #2a2b30;text-align:right;white-space:nowrap}
 .cd-tabla th.l,.cd-tabla td.l{text-align:left}
+
+.cd-rs{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:3}
+.cd-rs:hover{background:rgba(111,180,255,.35)}
+.cd-tabla.fijo{table-layout:fixed} .cd-tabla.fijo td,.cd-tabla.fijo th{overflow:hidden;text-overflow:ellipsis}
 .cd-tabla th[data-cd-sort],.cd-tabla th[data-cd-sorte]{cursor:pointer;user-select:none} .cd-tabla th[data-cd-sort]:hover,.cd-tabla th[data-cd-sorte]:hover{color:var(--tinta)}
 .cd-tabla tbody tr:hover td{background:#2a2b31}
 .cd-tabla td.tk,.cd-tabla td.nm{background:#202125} .cd-tabla td.tk small{font-weight:500;font-size:10.5px;color:#8d8e96;margin-left:3px}
@@ -83,6 +87,26 @@ button.cd-r{cursor:pointer}
 .mk-wrap{max-width:620px}.mk-tabla td{font-size:15px;padding:11px 8px}.mk-tabla td.l{font-family:var(--sans);font-weight:600;color:var(--tinta)}.mk-tabla .tenue{color:var(--tenue);font-size:12.5px}.mk-sep td{border-bottom:1px solid #26262f;padding:4px}
 #cart .pos{color:var(--verde)} #cart .neg{color:var(--alarma)} #mercado .pos{color:var(--verde)} #mercado .neg{color:var(--alarma)}
 @media(max-width:1500px){.cd-grid{grid-template-columns:minmax(0,1fr)}.cd-grid > aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.cd-grid > aside .cd-side{margin-bottom:0}}
+
+/* ---------- Mi Cartera ---------- */
+.mic-sel{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 16px}
+.mic-sel button{padding:8px 14px;border-radius:9px;border:1px solid #2e2f35;background:#1c1d21;color:#a4a5ad;font-weight:700;font-size:12.5px;letter-spacing:.06em}
+.mic-sel button.on{background:rgba(74,222,128,.14);border-color:#4ade80;color:#4ade80}
+.mic-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.mic-k{background:#1c1d21;border:1px solid #2e2f35;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.mic-k span{font-size:11.5px;color:#a4a5ad} .mic-k b{font-family:var(--mono);font-size:21px;font-weight:600} .mic-k em{font-style:normal;font-size:12px;color:#8d8e96}
+.mic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start;margin-bottom:14px}
+.mic-mes,.mic-3{margin-bottom:14px} .mic-grid .cd-side,.mic-3 .cd-side{margin-bottom:0}
+.mic-mbar{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end}
+.mic-m{display:flex;flex-direction:column;align-items:center;gap:4px} .mic-mv{font-family:var(--mono);font-size:11px;min-height:14px}
+.mic-mcol{height:90px;width:100%;max-width:34px;display:flex;align-items:flex-end;background:#26272c;border-radius:5px;overflow:hidden}
+.mic-mcol i{display:block;width:100%} .mic-mcol i.pos{background:#4ade80} .mic-mcol i.neg{background:#ff5f4d}
+.mic-ml{font-size:10.5px;color:#8d8e96;letter-spacing:.06em}
+.mic-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mic-li{display:grid;grid-template-columns:70px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid #2a2b30;font-size:13px} .mic-li:last-child{border-bottom:0}
+.mic-li span{color:#8d8e96} .mic-li em{font-style:normal;font-family:var(--mono)}
+.mic-plegar{margin:4px 0 0;padding:10px 14px;border-radius:10px;border:1px solid #2e2f35;background:#1c1d21;color:#c9cad1;font-weight:700;letter-spacing:.06em;font-size:12.5px}
+#mic .pos{color:var(--verde)} #mic .neg{color:var(--alarma)}
 
 /* ---------- Menú ---------- */
 .shell{display:grid;grid-template-columns:var(--menu) minmax(0,1fr);min-height:calc(100vh - var(--hdr))}
@@ -779,7 +803,7 @@ h4.sec:first-child{margin-top:0}
     <div class="menu-nav">
       <div class="nv-bloque b-cartera">
         <div class="nv-grupo">Cartera</div>
-        <button class="nv on" data-view="rend"><span class="mk"></span>Mi Cartera</button>
+        <button class="nv on" data-view="mic"><span class="mk"></span>Mi Cartera</button>
         <button class="nv" data-view="core"><span class="mk"></span>Core</button>
         <button class="nv" data-view="swing"><span class="mk"></span>Swing</button>
         <button class="nv" data-view="risky"><span class="mk"></span>Risky</button>
@@ -813,7 +837,8 @@ h4.sec:first-child{margin-top:0}
     <section class="view" id="view-macro"><div class="wrap" id="macroV"></div></section>
     <section class="view" id="view-tareas"><div class="wrap" id="tareas"></div></section>
     <section class="view" id="view-micartera"><div class="wrap ancho" id="micartera"></div></section>
-    <section class="view on" id="view-rend"><div class="wrap ancho" id="rend"></div></section>
+    <section class="view" id="view-rend"><div class="wrap ancho" id="rend"></div></section>
+    <section class="view on" id="view-mic"><div class="wrap ancho" id="mic"></div></section>
     <section class="view" id="view-cart"><div class="wrap ancho" id="cart"></div></section>
     <section class="view" id="view-mercado"><div class="wrap ancho" id="mercado"></div></section>
     <section class="view" id="view-semaforo"><div class="wrap ancho" id="semaforo"></div></section>
@@ -1006,7 +1031,7 @@ let misEventos = {};               // TICKER -> {estimada, ex, pago} (Yahoo)    
 let simbolos = {};                // TICKER -> símbolo de Yahoo resuelto
 let semanasPedidas = new Set();
 let resultadosTodos = {};
-let filtroEstado = 'todas', query = '', vista = 'rend';
+let filtroEstado = 'todas', query = '', vista = 'mic';
 let offCal = 0, offMacro = 0, offEv = 0;
 let workerUrl = localStorage.getItem(LS_WORKER) || '';
 const LS_SCRIPT = 'pitinvest_script_url', LS_CLAVE = 'pitinvest_script_clave';
@@ -2247,8 +2272,8 @@ function cdParse(txt){
   }
   return out;
 }
-async function cargarCart(forzar){
-  const tab = cdTab;
+async function cargarCart(forzar, tabPedida){
+  const tab = tabPedida || cdTab;
   if(cdCargando[tab] || (cdDatos[tab] && !forzar)) return;
   if(!workerUrl){ cdError[tab] = 'SIN_WORKER'; pintarCart(); return; }
   cdCargando[tab] = true; cdError[tab] = ''; pintarCart();
@@ -2260,8 +2285,147 @@ async function cargarCart(forzar){
     if(!d.cab) throw new Error('la pestaña ' + tab + ' no tiene la cabecera del SWING 2027 (¿el worker sigue leyendo el 2026?)');
     cdDatos[tab] = d;
   }catch(e){ cdError[tab] = e.message; }
-  cdCargando[tab] = false; pintarCart();
+  cdCargando[tab] = false; pintarCart(); if(vista === 'mic') pintarMic();
 }
+/* —— Ancho de columnas a mano ——
+   Se arrastra el borde derecho de cada título. Queda guardado en el navegador
+   por tabla; doble clic en el borde vuelve al ancho automático. */
+let ANCHOS = {}, anchoArrastrando = false;
+try{ ANCHOS = JSON.parse(localStorage.getItem('pitinvest_anchos') || '{}'); }catch(e){}
+function anchosEn(el){
+  el.querySelectorAll('table[data-ak]').forEach(t => {
+    const ths = [...t.querySelectorAll('thead th')];
+    ths.forEach((th, i) => { if(!th.querySelector('.cd-rs')){ const h = document.createElement('span'); h.className = 'cd-rs'; h.dataset.i = i; th.appendChild(h); } });
+    const w = ANCHOS[t.dataset.ak];
+    if(w && w.length === ths.length){ t.classList.add('fijo'); t.style.width = w.reduce((a, b) => a + b, 0) + 'px'; ths.forEach((th, i) => th.style.width = w[i] + 'px'); }
+  });
+}
+document.addEventListener('mousedown', e => {
+  const h = e.target.closest('.cd-rs'); if(!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = h.closest('table'), ths = [...t.querySelectorAll('thead th')], i = +h.dataset.i;
+  const w = ths.map(th => th.getBoundingClientRect().width), x0 = e.clientX, w0 = w[i];
+  t.classList.add('fijo'); anchoArrastrando = true;
+  const aplicar = () => { t.style.width = w.reduce((a, b) => a + b, 0) + 'px'; ths.forEach((th, k) => th.style.width = w[k] + 'px'); };
+  aplicar();
+  const mover = (ev) => { w[i] = Math.max(28, Math.round(w0 + ev.clientX - x0)); aplicar(); };
+  const soltar = () => { document.removeEventListener('mousemove', mover); document.removeEventListener('mouseup', soltar);
+    ANCHOS[t.dataset.ak] = w.map(Math.round); try{ localStorage.setItem('pitinvest_anchos', JSON.stringify(ANCHOS)); }catch(x){}
+    setTimeout(() => { anchoArrastrando = false; }, 0); };
+  document.addEventListener('mousemove', mover); document.addEventListener('mouseup', soltar);
+}, true);
+document.addEventListener('dblclick', e => {
+  const h = e.target.closest('.cd-rs'); if(!h) return;
+  const t = h.closest('table'); delete ANCHOS[t.dataset.ak];
+  try{ localStorage.setItem('pitinvest_anchos', JSON.stringify(ANCHOS)); }catch(x){}
+  if(vista === 'cart') pintarCart(); if(vista === 'mic') pintarMic();
+});
+
+/* ═══════════ MI CARTERA ═══════════
+   Rendimiento de la cartera completa o de una sola, con las cifras del SWING 2027:
+   el valor de cada posición en € es el valor de su cartera por su peso. */
+const MIC_TABS = ['CORE','SWING','OPCIONES'];
+let micSel = 'ALL', micPyg = null, micPygErr = '', micVerPos = false;
+try{ micSel = localStorage.getItem('pitinvest_mic_sel') || 'ALL'; }catch(e){}
+async function cargarMic(forzar){
+  pintarMic();
+  if(!workerUrl) return;
+  MIC_TABS.forEach(t => cargarCart(forzar, t));
+  if(!micPyg || forzar){
+    try{ const r = await fetch(workerUrl.replace(/\/+$/, '') + '/sheet?tab=PyG', {signal: AbortSignal.timeout(20000)});
+      if(!r.ok) throw new Error('el worker respondió ' + r.status);
+      micPyg = micParsePyg(await r.text()); micPygErr = ''; }catch(e){ micPygErr = e.message; }
+    pintarMic();
+  }
+  await micPaises(); pintarMic();
+}
+function micParsePyg(txt){
+  const rows = String(txt || '').split('\n').map(mcLinea), MES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const cab = rows.findIndex(r => r.map(c => c.toUpperCase()).includes('ENERO') && r.map(c => c.toUpperCase()).includes('FEBRERO'));
+  if(cab < 0) return null;
+  const c0 = rows[cab].map(c => c.toUpperCase()).indexOf('ENERO'), ct = rows[cab].map(c => c.toUpperCase()).indexOf('TOTAL');
+  const out = {};
+  for(let i = cab + 1; i < Math.min(rows.length, cab + 12); i++){
+    const et = rows[i].map(c => c.replace(/\*/g, '').trim().toUpperCase()).find(c => c) || '';
+    const k = et === 'PYG REALIZADAS' ? 'ALL' : MIC_TABS.includes(et) ? et : null;
+    if(k && !out[k]) out[k] = {meses: MES.map((_, j) => mcDinero(rows[i][c0 + j])), total: ct >= 0 ? mcDinero(rows[i][ct]) : null};
+  }
+  return out;
+}
+/* Posiciones de las carteras elegidas, con su valor en € */
+function micPosiciones(sel){
+  const tabs = sel === 'ALL' ? MIC_TABS : [sel], out = [];
+  tabs.forEach(t => { const d = cdDatos[t]; if(!d) return;
+    const cols = d.cols, ci = (h, n = 0) => { let k = -1; for(let c = 0; c < cols.length; c++) if(cols[c] === h && --n < 0){ k = c; break; } return k; };
+    const cT = ci('TICKER'), cP = ci('PESO'), cN = ci('NOMBRE'), cS = ci('SECTOR'), cPct = ci('%', 1), cPyg = ci('PYG', 1);
+    const valor = mcDinero(d.cab && d.cab.valor) || 0;
+    d.filas.forEach(r => { const peso = mcNum(r[cP]) || 0;
+      out.push({tab: t, tk: r[cT], nombre: r[cN], sector: (r[cS] || '—').toUpperCase(), eur: valor * peso, pct: mcNum(r[cPct]), pyg: r[cPyg]}); });
+  });
+  return out;
+}
+const micYahoo = (tk) => { if(String(tk).includes(':')) return mcYahoo(tk); const f = cdFicha(tk); return f && String(f.SIMBOLO_GF || '').includes(':') ? mcYahoo(f.SIMBOLO_GF) : mcYahoo(tk); };
+async function micPaises(){
+  const ts = [...new Set(micPosiciones('ALL').map(p => micYahoo(p.tk)))].filter(t => t && (!rdPais[t] || Date.now() - rdPais[t].ts > 30*86400000));
+  if(!ts.length) return;
+  await mcPool(ts, 8, async (t) => {
+    try{ const j = await api('/summary/' + encodeURIComponent(t) + '?modules=assetProfile');
+      const c = j?.quoteSummary?.result?.[0]?.assetProfile?.country; if(c) rdPais[t] = {c, ts:Date.now()}; }catch(e){}
+  });
+  try{ localStorage.setItem('pitinvest_pais', JSON.stringify(rdPais)); }catch(e){}
+}
+function pintarMic(){
+  const el = $('#mic'); if(!el || vista !== 'mic') return;
+  const NF = new Intl.NumberFormat('es-ES', {maximumFractionDigits:0, useGrouping:'always'});
+  const eur = (x) => x == null ? '—' : NF.format(Math.round(x)) + ' €';
+  const cls = (x) => x == null || x === 0 ? '' : x > 0 ? 'pos' : 'neg';
+  const pc = (x) => x == null ? '—' : `<span class="${cls(x)}">${(x > 0 ? '+' : '') + (x*100).toFixed(1).replace('.', ',')}%</span>`;
+  const SEL = [['ALL','CARTERA COMPLETA'],['CORE','CORE'],['SWING','SWING'],['OPCIONES','RISKY']];
+  const top = `<div class="espectro"></div><div class="scr-h"><div><h1>Mi Cartera</h1></div>
+    <button class="btn-mini mc-ref" data-mic-ref="1">Actualizar</button></div>
+    <div class="mic-sel">${SEL.map(([k, l]) => `<button class="${micSel === k ? 'on' : ''}" data-mic-sel="${k}">${l}</button>`).join('')}</div>`;
+  if(!workerUrl){ el.innerHTML = top + '<div class="err">Mi Cartera sale del worker. Pulsa el engranaje de arriba y pega su URL.</div>'; return; }
+  const errs = MIC_TABS.filter(t => cdError[t]).map(t => t + ': ' + cdError[t]);
+  if(errs.length){ el.innerHTML = top + `<div class="err">No se pudo leer el SWING 2027. ${esc(errs.join(' · '))}</div>`; return; }
+  if(MIC_TABS.some(t => !cdDatos[t])){ el.innerHTML = top + '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando…</div></div>'; return; }
+  const tabs = micSel === 'ALL' ? MIC_TABS : [micSel];
+  const cabs = tabs.map(t => cdDatos[t].cab), sum = (f) => cabs.reduce((a, c) => a + (mcDinero(c[f]) || 0), 0);
+  const acciones = sum('valor'), cash = sum('cash'), pyg = sum('pyg'), diaria = sum('diaria');
+  const real = micPyg && micPyg[micSel];
+  const totalTodo = MIC_TABS.reduce((a, t) => a + (mcDinero(cdDatos[t].cab.valor) || 0), 0);
+  const kpi = (lab, val, c, sub) => `<div class="mic-k"><span>${lab}</span><b class="${c || ''}">${val}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  const kpis = `<div class="mic-kpis">${kpi('Acciones', eur(acciones), '', micSel === 'ALL' ? '' : 'peso ' + (acciones/(totalTodo || 1)*100).toFixed(0) + '% del total')}
+    ${kpi('Cash', eur(cash), cls(cash) === 'neg' ? 'neg' : '')}${kpi('PyG no realizadas', eur(pyg), cls(pyg))}${kpi('PyG diaria', eur(diaria), cls(diaria))}
+    ${kpi('PyG realizadas del año', real ? eur(real.total) : micPygErr ? '—' : '…', real ? cls(real.total) : '')}</div>`;
+  const ps = micPosiciones(micSel), tot = ps.reduce((a, p) => a + p.eur, 0) || 1;
+  const barras = (titulo, grupos) => `<div class="cd-side mic-rep"><h3>${titulo}</h3>${grupos.map(([n, v]) => `<div class="mc-sec"><div class="mc-sec-top"><span>${esc(n)}</span><span>${(v*100).toFixed(1).replace('.', ',')}%</span></div><div class="mc-sec-bar"><i style="width:${Math.min(v*100, 100)}%"></i></div></div>`).join('') || '<div class="vacio">Sin datos.</div>'}</div>`;
+  const agr = (clave) => { const m = {}; ps.forEach(p => { const k = clave(p); m[k] = (m[k] || 0) + p.eur; }); return Object.entries(m).map(([k, v]) => [k, v/tot]).sort((a, b) => b[1] - a[1]); };
+  const porCartera = micSel === 'ALL' ? barras('POR CARTERA', MIC_TABS.map(t => [PORT_NOMBRE[t].toUpperCase(), (mcDinero(cdDatos[t].cab.valor) || 0)/(totalTodo || 1)])) : '';
+  const porSector = barras('POR SECTOR', agr(p => p.sector));
+  const porPais = barras('POR PAÍS', agr(p => { const x = rdPais[micYahoo(p.tk)]; return x ? (RD_PAIS[x.c] || x.c) : 'Cargando…'; }));
+  // PyG realizadas por mes
+  const MESC = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  const meses = real ? real.meses : null, maxAbs = meses ? Math.max(1, ...meses.map(v => Math.abs(v || 0))) : 1;
+  const pygMes = `<div class="cd-side mic-mes"><h3>PYG REALIZADAS POR MES</h3>${meses ? `<div class="mic-mbar">${meses.map((v, i) =>
+      `<div class="mic-m"><div class="mic-mv ${cls(v)}">${v ? NF.format(Math.round(v)) : ''}</div><div class="mic-mcol"><i class="${v < 0 ? 'neg' : 'pos'}" style="height:${Math.abs(v || 0)/maxAbs*100}%"></i></div><div class="mic-ml">${MESC[i]}</div></div>`).join('')}</div>`
+    : micPygErr ? `<div class="err">No se pudo leer la pestaña PyG: ${esc(micPygErr)}</div>` : '<div class="vacio"><span class="spin"></span></div>'}</div>`;
+  // Mayores, mejores y peores
+  const linea = (p, val) => `<div class="mic-li"><b>${esc(String(p.tk).split(':').pop())}</b><span>${esc(PORT_NOMBRE[p.tab] || p.tab)}</span><em>${val}</em></div>`;
+  const mayores = [...ps].sort((a, b) => b.eur - a.eur).slice(0, 3);
+  const conPct = ps.filter(p => p.pct != null);
+  const mejores = [...conPct].sort((a, b) => b.pct - a.pct).slice(0, 5), peores = [...conPct].sort((a, b) => a.pct - b.pct).slice(0, 5);
+  const listas = `<div class="mic-3">
+    <div class="cd-side"><h3>MAYORES POR PESO</h3>${mayores.map(p => linea(p, (p.eur/tot*100).toFixed(1).replace('.', ',') + '%')).join('')}</div>
+    <div class="cd-side"><h3>MEJORES</h3>${mejores.map(p => linea(p, pc(p.pct))).join('')}</div>
+    <div class="cd-side"><h3>PEORES</h3>${peores.map(p => linea(p, pc(p.pct))).join('')}</div></div>`;
+  // Posiciones, plegadas
+  const posTabla = micVerPos ? `<div class="cd-wrap" style="margin-top:10px"><div class="cd-scroll"><table class="cd-tabla" data-ak="mic-pos"><thead><tr><th class="l">INSTRUMENTO</th><th class="l">CARTERA</th><th class="l">NOMBRE</th><th>PESO</th><th>VALOR (€)</th><th>% PYG</th></tr></thead><tbody>${
+      [...ps].sort((a, b) => b.eur - a.eur).map(p => `<tr><td class="l tk"><b>${esc(String(p.tk).split(':').pop())}</b></td><td class="l sc">${esc(PORT_NOMBRE[p.tab] || p.tab)}</td><td class="l nm">${esc(String(p.nombre || '').toUpperCase())}</td><td>${(p.eur/tot*100).toFixed(1).replace('.', ',')}%</td><td>${NF.format(Math.round(p.eur))}</td><td>${pc(p.pct)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+  const pos = `<button class="mic-plegar" data-mic-pos="1">${micVerPos ? '▾' : '▸'} POSICIONES (${ps.length})</button>${posTabla}`;
+  el.innerHTML = top + kpis + `<div class="mic-grid">${porCartera}${porSector}${porPais}</div>${pygMes}${listas}${pos}`;
+  anchosEn(el);
+}
+
 /* Ficha de un ticker del Sheet (con o sin bolsa delante) */
 function cdFicha(tk){
   const o = String(tk).toUpperCase(), b = o.includes(':') ? o.split(':')[1] : o;
@@ -2336,7 +2500,7 @@ function pintarCart(){
     }
     return `<tr>${celdas}${rCel}<td>${iBtn}</td></tr>${det}`;
   }).join('');
-  const tabla = `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" data-cd-sort="${k}">${t}${cdFlecha(cdSort, k)}</th>`).join('')}<th class="l">RESULTADOS</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+  const tabla = `<div class="cd-scroll"><table class="cd-tabla" data-ak="cart-${tab}"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" data-cd-sort="${k}">${t}${cdFlecha(cdSort, k)}</th>`).join('')}<th class="l">RESULTADOS</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   // En espera: la watchlist que tiene esta cartera como destino
   const destino = (f) => String(f.CARTERA || '').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim());
   const espera = fichas.filter(f => String(f.ESTADO || '').toLowerCase() === 'watchlist' && destino(f).includes(tab))
@@ -2352,7 +2516,7 @@ function pintarCart(){
       <td><span class="cd-r ${com && com.cls ? com.cls : ''}">R</span></td><td>${ins ? `<span class="cd-r ${ins.venta ? 'i-v' : 'i-c'}">I</span>` : '<span class="cd-r">I</span>'}</td></tr>`;
   }).join('');
   const tablaE = `<div class="cd-sub">En espera</div>` + (espera.length
-    ? `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${['TICKER','NOMBRE','PRECIO','ENTRADA','DISTANCIA'].map((h, j) => `<th class="${j < 2 ? 'l' : ''}" data-cd-sorte="${h}">${h}${cdFlecha(cdSortE, h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
+    ? `<div class="cd-scroll"><table class="cd-tabla" data-ak="espera"><thead><tr>${['TICKER','NOMBRE','PRECIO','ENTRADA','DISTANCIA'].map((h, j) => `<th class="${j < 2 ? 'l' : ''}" data-cd-sorte="${h}">${h}${cdFlecha(cdSortE, h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
     : '<div class="vacio" style="padding:10px 0">Ninguna empresa de la watchlist tiene esta cartera como destino.</div>');
   // Lateral: sectores (por peso del Sheet) y eventos de la semana
   const cP = d.cols.indexOf('PESO'), cS = d.cols.indexOf('SECTOR'), por = {}; let tw = 0;
@@ -2364,6 +2528,7 @@ function pintarCart(){
       return `<div class="cd-ev"><span class="d">${esc(DIAS[f.getDay()].slice(0,3).toUpperCase() + ' ' + f.getDate())}</span><span><b>${esc(e.tk)}</b> · ${esc(e.txt)}</span>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div>`; }).join('')
     : '<div class="vacio">Nada esta semana.</div>'}</div>`;
   el.innerHTML = top + `<div class="cd-grid"><div><div class="cd-wrap">${cab}${tabla}</div>${tablaE}</div><aside>${ladoSec}${ladoEv}</aside></div>`;
+  anchosEn(el);
 }
 
 /* —— Mi Cartera · Fundamental y Técnico por posición ——
@@ -3878,6 +4043,7 @@ function irA(v){
   if(v.startsWith('pt-')) abrirPitrader(v);
   if(sec === 'micartera') cargarMiCartera();
   if(sec === 'cart'){ pintarCart(); cargarCart(); cargarMiCartera(); cargarSemana(0); }
+  if(v === 'mic') cargarMic();
   if(v === 'mercado'){ pintarMercado(); if(workerUrl) cargarMercadoMC(); cargarFng(); }
   if(v === 'rend') cargarRendimiento();
   if(v === 'semaforo') cargarSemaforo();
@@ -3930,7 +4096,13 @@ $('#fEstado').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidden = !query; pintarLista(); });
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
+$('#mic').addEventListener('click', e => {
+  const b = e.target.closest('[data-mic-sel]'); if(b){ micSel = b.dataset.micSel; try{ localStorage.setItem('pitinvest_mic_sel', micSel); }catch(x){} pintarMic(); return; }
+  if(e.target.closest('[data-mic-pos]')){ micVerPos = !micVerPos; pintarMic(); return; }
+  if(e.target.closest('[data-mic-ref]')){ micPyg = null; cargarMic(true); }
+});
 $('#cart').addEventListener('click', e => {
+  if(anchoArrastrando || e.target.closest('.cd-rs')) return;
   if(e.target.closest('[data-cd-ref]')){ cargarCart(true); return; }
   const so = e.target.closest('[data-cd-sort]'); if(so){ const j = so.dataset.cdSort; cdSort = cdSort.col === j ? {col:j, dir:-cdSort.dir} : {col:j, dir:-1}; pintarCart(); return; }
   const se = e.target.closest('[data-cd-sorte]'); if(se){ const h = se.dataset.cdSorte; cdSortE = cdSortE.col === h ? {col:h, dir:-cdSortE.dir} : {col:h, dir:-1}; pintarCart(); return; }
@@ -3955,7 +4127,7 @@ window.addEventListener('hashchange', () => {
 
 if((location.hash || '').length > 1) irA('fichas');
 cargar();
-if((location.hash || '').length <= 1) irA('rend');
+if((location.hash || '').length <= 1) irA('mic');
 </script>
 </body>
 </html>
