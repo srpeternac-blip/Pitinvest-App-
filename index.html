@@ -58,6 +58,8 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .nv.on{background:var(--alto);color:var(--tinta);font-weight:600}
 .nv.on .mk{background:var(--pos)}
 .nv-sep{height:1px;background:var(--borde);margin:9px 12px;flex:none}
+.nv-grupo{font-family:var(--disp);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);padding:14px 12px 5px;flex:none}
+.nv-grupo:first-child{padding-top:2px}
 
 .fpanel{display:none;flex-direction:column;min-height:0;flex:none;margin-top:6px}
 .fpanel.on{display:flex}
@@ -173,7 +175,8 @@ h1{font-family:var(--disp);font-weight:800;font-size:clamp(25px,3.2vw,36px);lett
 .solo-movil{display:none!important}
 /* Mi Cartera */
 .mc-ref{margin-left:auto}
-.mc-mkt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.mc-mkt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.mk-fng{max-width:420px}
 .mc-mi{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 8px;text-align:center}
 .mc-mn{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin-bottom:4px}
 .mc-mc{font-family:var(--mono);font-size:17px;font-weight:700}
@@ -676,12 +679,13 @@ h4.sec:first-child{margin-top:0}
 
 @media(max-width:1180px){.semana{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){
-  .shell{grid-template-columns:minmax(0,1fr)}
+  .shell{grid-template-columns:minmax(0,1fr);align-content:start}
   .menu{position:sticky;top:var(--hdr);z-index:28;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--borde)}
   .menu-nav{flex-direction:row;overflow-x:auto;gap:4px;padding:9px 10px}
   .nv{width:auto;white-space:nowrap;padding:9px 13px}
   .nv .mk{display:none}
   .nv-sep{display:none}
+  .nv-grupo{padding:9px 2px 9px 8px;align-self:center;white-space:nowrap}
   .fpanel{margin-top:0;border-top:1px solid var(--borde2)}
   .fpanel.on{display:none}
   body.movil-fichas .fpanel.on{display:flex}
@@ -726,43 +730,38 @@ h4.sec:first-child{margin-top:0}
 <div class="shell">
   <nav class="menu">
     <div class="menu-nav">
-      <button class="nv" data-view="micartera"><span class="mk"></span>Mi Cartera</button>
-      <button class="nv" data-view="rend"><span class="mk"></span>Rendimiento</button>
-      <button class="nv" data-view="eventos"><span class="mk"></span>Eventos de cartera</button>
-      <button class="nv on" data-view="agenda"><span class="mk"></span>Agenda del día</button>
-      <div class="nv-sep"></div>
+      <div class="nv-grupo">Cartera</div>
+      <button class="nv on" data-view="rend"><span class="mk"></span>Mi Cartera</button>
+      <button class="nv" data-view="core"><span class="mk"></span>Core</button>
+      <button class="nv" data-view="swing"><span class="mk"></span>Swing</button>
+      <button class="nv" data-view="risky"><span class="mk"></span>Risky</button>
+      <button class="nv" data-view="mercado"><span class="mk"></span>Mercado</button>
       <button class="nv" data-view="cal"><span class="mk"></span>Calendario</button>
-      <button class="nv" data-view="macro"><span class="mk"></span>Macro</button>
+      <button class="nv" data-view="pt-dividendos"><span class="mk"></span>Dividendos</button>
+      <div class="nv-grupo">Macro</div>
+      <button class="nv" data-view="macro"><span class="mk"></span>Datos</button>
       <button class="nv" data-view="semaforo"><span class="mk"></span>Semáforo</button>
-      <button class="nv" data-view="pt-insiders"><span class="mk"></span>Insiders</button>
-      <div class="nv-sep"></div>
-      <button class="nv" data-view="analisis"><span class="mk"></span>Análisis</button>
-      <button class="nv" data-view="pt-busqueda"><span class="mk"></span>Momentum</button>
-      <div class="nv-sep"></div>
+      <div class="nv-grupo">Fichas</div>
       <button class="nv" data-view="fichas"><span class="mk"></span>Fichas</button>
-      <button class="nv solo-movil" data-view="pt-dividendos"><span class="mk"></span>Dividendos</button>
-      <button class="nv solo-movil" data-view="tareas"><span class="mk"></span>Tareas pendientes</button>
+      <button class="nv" data-view="analisis"><span class="mk"></span>Análisis fundamental</button>
+      <button class="nv" data-view="pt-busqueda"><span class="mk"></span>Momentum</button>
     </div>
 
     <div class="fpanel" id="fpanel">
       <div class="fp-top">
       </div>
     </div>
-    <!-- En escritorio, Dividendos y Tareas van debajo del submenú de Fichas -->
-    <div class="menu-nav menu-nav2 solo-escritorio">
-      <button class="nv" data-view="pt-dividendos"><span class="mk"></span>Dividendos</button>
-      <button class="nv" data-view="tareas"><span class="mk"></span>Tareas pendientes</button>
-    </div>
   </nav>
 
   <div>
-    <section class="view on" id="view-agenda"><div class="wrap" id="agenda"></div></section>
+    <section class="view" id="view-agenda"><div class="wrap" id="agenda"></div></section>
     <section class="view" id="view-cal"><div class="wrap ancho" id="cal"></div></section>
     <section class="view" id="view-eventos"><div class="wrap ancho" id="eventos"></div></section>
     <section class="view" id="view-macro"><div class="wrap" id="macroV"></div></section>
     <section class="view" id="view-tareas"><div class="wrap" id="tareas"></div></section>
     <section class="view" id="view-micartera"><div class="wrap ancho" id="micartera"></div></section>
-    <section class="view" id="view-rend"><div class="wrap ancho" id="rend"></div></section>
+    <section class="view on" id="view-rend"><div class="wrap ancho" id="rend"></div></section>
+    <section class="view" id="view-mercado"><div class="wrap ancho" id="mercado"></div></section>
     <section class="view" id="view-semaforo"><div class="wrap ancho" id="semaforo"></div></section>
     <section class="view pt-view" id="view-pt-dividendos"></section>
     <section class="view pt-view" id="view-pt-insiders"></section>
@@ -953,7 +952,7 @@ let misEventos = {};               // TICKER -> {estimada, ex, pago} (Yahoo)    
 let simbolos = {};                // TICKER -> símbolo de Yahoo resuelto
 let semanasPedidas = new Set();
 let resultadosTodos = {};
-let filtroEstado = 'todas', query = '', vista = 'agenda';
+let filtroEstado = 'todas', query = '', vista = 'rend';
 let offCal = 0, offMacro = 0, offEv = 0;
 let workerUrl = localStorage.getItem(LS_WORKER) || '';
 const LS_SCRIPT = 'pitinvest_script_url', LS_CLAVE = 'pitinvest_script_clave';
@@ -1852,7 +1851,7 @@ $('#tareas').addEventListener('keydown', e => {
    insiders de 7 días. Botones por posición: R (presenta) e I (insider). */
 const MC_TABS = ['SWING','OPCIONES','QF','CORE'];
 const MC_XMAP = {lon:'.L',lse:'.L',epa:'.PA',ams:'.AS',bru:'.BR',asx:'.AX',tse:'.TO',tsx:'.TO',cve:'.V',bit:'.MI',xetr:'.DE',fra:'.F',bme:'.MC',swx:'.SW',hkex:'.HK',tyo:'.T',nse:'.NS',bse:'.BO'};
-const MC_MKT = [{n:'S&P 500',s:'ES=F'},{n:'Nasdaq',s:'NQ=F'},{n:'Russell',s:'RTY=F'},{n:'VIX',s:'^VIX'},{n:'Oro',s:'GC=F'},{n:'WTI',s:'CL=F'},{n:'Bitcoin',s:'BTC-USD'}];
+const MC_MKT = [{n:'S&P 500',s:'ES=F'},{n:'Nasdaq',s:'NQ=F'},{n:'Russell',s:'RTY=F'},{n:'VIX',s:'^VIX'},{n:'Oro',s:'GC=F'},{n:'WTI',s:'CL=F'},{n:'Bitcoin',s:'BTC-USD'},{n:'Bono 10 años',s:'^TNX'},{n:'Dólar (DXY)',s:'DX-Y.NYB'}];
 let mcRaw = {}, mcPos = [], mcTot = {}, mcOk = false, mcCargando = false, mcError = '';
 let mcPort = 'ALL', mcSort = {col:'peso', dir:'desc'}, mcSecSort = {col:'peso', dir:'desc'}, mcSecOpen = {};
 /* Subsectores: el SUBSECTOR de la ficha; si está vacío, la industria de Yahoo (guardada 30 días) */
@@ -2019,6 +2018,7 @@ async function cargarMercadoMC(){
       .catch(() => ({...x, v:null, d:null}))));
   }catch(e){ mcMercado = []; }
   if(vista === 'micartera') pintarMiCartera();
+  if(vista === 'mercado') pintarMercado();
 }
 /* P&L vivo de OPCIONES: la hoja lo lleva a mano, se calcula con la prima real */
 function mcPlVivo(p){
@@ -2122,10 +2122,23 @@ async function cargarFng(){
     o.cripto = {valor: +j.data[0].value, estado: j.data[0].value_classification, previo: j.data[1] ? +j.data[1].value : null}; }catch(e){}
   if(FNG_URL){ try{ const j = await (await fetch(FNG_URL, {signal: AbortSignal.timeout(10000)})).json();
     if(j.bolsa) o.bolsa = j.bolsa; if(!o.cripto && j.cripto) o.cripto = j.cripto; }catch(e){} }
-  fng = o; if(vista === 'micartera') pintarMiCartera();
+  fng = o; if(vista === 'micartera') pintarMiCartera(); if(vista === 'mercado') pintarMercado();
 }
 const FNG_ES = {'extreme fear':'Miedo extremo', 'fear':'Miedo', 'neutral':'Neutral', 'greed':'Codicia', 'extreme greed':'Codicia extrema'};
 const fngColor = (v) => v < 25 ? '#ff5f4d' : v < 45 ? '#ff9f45' : v <= 55 ? '#a9a7c4' : v < 75 ? '#9be3b4' : '#4ade80';
+function tiraMercado(){
+  return mcMercado ? `<div class="mc-mkt">${mcMercado.map(x => {
+      const val = x.v == null ? '—' : ['BTC-USD','ES=F','NQ=F','RTY=F'].includes(x.s) ? Math.round(x.v).toLocaleString('es-ES') : x.s === '^TNX' ? x.v.toFixed(2) + '%' : x.v.toFixed(2);
+      return `<div class="mc-mi"><div class="mc-mn">${esc(x.n)}</div><div class="mc-mc">${x.d == null ? '—' : pctTxt(x.d, 2)}</div><div class="mc-mv">${val}</div></div>`;
+    }).join('')}</div>` : !workerUrl ? '<div class="err">Las cotizaciones salen del worker. Pulsa el engranaje de arriba y pega su URL.</div>'
+    : '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando cotizaciones…</div></div>';
+}
+function pintarMercado(){
+  const el = $('#mercado'); if(!el) return;
+  el.innerHTML = `<div class="espectro"></div><div class="scr-h"><div><h1>Mercado</h1></div>
+      <button class="btn-mini mc-ref" data-mk-ref="1">Actualizar</button></div>` + tiraMercado() +
+    `<div class="card mc-side mk-fng"><div class="card-cab">Fear &amp; Greed</div><div class="card-cuerpo mc-fng">${fngGauge('Bolsa', fng && fng.bolsa)}${fngGauge('Cripto', fng && fng.cripto)}</div></div>`;
+}
 function fngGauge(titulo, d){
   if(!d || d.valor == null || isNaN(d.valor)) return `<div class="fng"><div class="fng-t">${titulo}</div><div class="fng-v nd">—</div></div>`;
   const cx = 60, cy = 56, R = 46, arco = (a0, a1, col) => { const p = (a) => [cx + R*Math.cos(Math.PI*(1-a)), cy - R*Math.sin(Math.PI*(1-a))].map(n => n.toFixed(1)).join(' ');
@@ -2238,18 +2251,15 @@ function pintarMiCartera(){
   const el = $('#micartera'); if(!el) return;
   const pctTxt = (x, d = 1) => x == null ? '—' : `<span class="${x >= 0 ? 'pos' : 'neg'}">${(x > 0 ? '+' : '') + (x*100).toFixed(d)}%</span>`;
   const cab = `<div class="espectro"></div>
-    <div class="scr-h"><div><h1>Mi Cartera</h1><span class="rango">${mcOk ? mcPos.length + ' posiciones' : ''}</span></div>
+    <div class="scr-h"><div><h1>${esc(PORT_NOMBRE[mcPort] || mcPort)}</h1><span class="rango">${mcOk ? mcPos.filter(p => p.port === mcPort).length + ' posiciones' : ''}</span></div>
       <button class="btn-mini mc-ref" data-mc-ref="1">${mcCargando ? '<span class="spin"></span> Cargando' : 'Actualizar'}</button></div>`;
-  const mercado = mcMercado ? `<div class="mc-mkt">${mcMercado.map(x => {
-      const val = x.v == null ? '—' : ['BTC-USD','ES=F','NQ=F','RTY=F'].includes(x.s) ? Math.round(x.v).toLocaleString('es-ES') : x.v.toFixed(2);
-      return `<div class="mc-mi"><div class="mc-mn">${esc(x.n)}</div><div class="mc-mc">${x.d == null ? '—' : pctTxt(x.d, 2)}</div><div class="mc-mv">${val}</div></div>`;
-    }).join('')}</div>` : '';
+  const mercado = '';
   if(mcError === 'SIN_WORKER'){ el.innerHTML = cab + '<div class="err">Mi Cartera sale del worker. Pulsa el engranaje de arriba y pega su URL.</div>'; return; }
   if(!mcOk){ el.innerHTML = cab + mercado + (mcError ? `<div class="err">No se pudo leer el SWING 2026: ${esc(mcError)}</div>`
     : '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando cartera…</div></div>'); return; }
 
   const presentes = MC_TABS.filter(t => mcPos.some(p => p.port === t));
-  if(mcPort !== 'ALL' && !presentes.includes(mcPort)) mcPort = 'ALL';
+
   const n = (t) => mcPos.filter(p => p.port === t).length;
   const pestanas = `<div class="mc-pbar"><button class="mc-tab ${mcPort === 'ALL' ? 'on' : ''}" data-mc-port="ALL">TODAS<span>${mcPos.length}</span></button>` +
     presentes.map(t => `<button class="mc-tab ${mcPort === t ? 'on' : ''}" data-mc-port="${t}">${t}<span>${n(t)}</span></button>`).join('') + '</div>';
@@ -2345,9 +2355,9 @@ function pintarMiCartera(){
   const ladoFng = `<div class="card mc-side"><div class="card-cab">Fear &amp; Greed</div><div class="card-cuerpo mc-fng">${fngGauge('Bolsa', fng && fng.bolsa)}${fngGauge('Cripto', fng && fng.cripto)}</div></div>`;
   const sub = `<div class="mc-sub">${[['gen','GENERAL'],['fund','FUNDAMENTAL'],['tec','TÉCNICO']].map(([k, l]) => `<button class="${mcVista === k ? 'on' : ''}" data-mc-vista="${k}">${l}</button>`).join('')}</div>`;
   const cuerpo = mcVista === 'fund' ? tablaFundMC(lista) : mcVista === 'tec' ? tablaTecMC(lista) : tabla;
-  el.innerHTML = cab + mercado + `<div class="mc-grid"><div>${pestanas}${sub}${cuerpo}
+  el.innerHTML = cab + `<div class="mc-grid"><div>${sub}${cuerpo}
     </div>
-    <aside>${ladoRep}${ladoFng}${ladoSec}${ladoSub}${ladoRes}${ladoIns}</aside></div>`;
+    <aside>${ladoSec}${ladoRes}</aside></div>`;
 }
 $('#micartera').addEventListener('click', e => {
   const t = (s) => e.target.closest(s); let b;
@@ -2643,7 +2653,7 @@ function pintarRendimiento(){
   const pc = (x, d = 1) => x == null ? '—' : `<span class="${x >= 0 ? 'pos' : 'neg'}">${(x > 0 ? '+' : '') + (x*100).toFixed(d)}%</span>`;
   const NF = new Intl.NumberFormat('es-ES', {maximumFractionDigits:0, useGrouping:'always'});
   const eur = (x) => x == null ? '—' : NF.format(Math.round(x)) + ' €';
-  const cab = `<div class="espectro"></div><div class="scr-h"><div><h1>Rendimiento</h1></div>
+  const cab = `<div class="espectro"></div><div class="scr-h"><div><h1>Mi Cartera</h1></div>
     <button class="btn-mini mc-ref" data-rd-ref="1">${rdCargando ? '<span class="spin"></span>' : 'Actualizar'}</button></div>
     <div class="mc-tabs rd-tabs">${RD_TABS.map(([k, l]) => `<button class="mc-tab ${rdTab === k ? 'on' : ''}" data-rd-tab="${k}">${l}</button>`).join('')}</div>`;
   if(!workerUrl){ el.innerHTML = cab + '<div class="err">Falta la URL del worker (engranaje de arriba).</div>'; return; }
@@ -3637,17 +3647,22 @@ function abrirPitrader(v){
   if(sec && !sec.querySelector('iframe'))
     sec.innerHTML = `<iframe src="${PITRADER}?embed=${v.slice(3)}" title="${v}"></iframe>`;
 }
+/* Core, Swing y Risky son la misma pantalla con una sola cartera. Risky = la pestaña OPCIONES */
+const PORT_VISTA = {core:'CORE', swing:'SWING', risky:'OPCIONES'};
+const PORT_NOMBRE = {CORE:'Core', SWING:'Swing', OPCIONES:'Risky'};
 function irA(v){
-  vista = v;
+  const port = PORT_VISTA[v], sec = port ? 'micartera' : v;
+  vista = sec; if(port) mcPort = port;
   document.querySelectorAll('.nv').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + sec));
   $('#fpanel').classList.toggle('on', v === 'fichas');
   document.body.classList.toggle('movil-fichas', v === 'fichas');
   if(v === 'cal'){ pintarCalendario(); cargarSemana(offCal); }
   if(v === 'eventos'){ pintarEventos(); cargarSemana(offEv); }
   if(v === 'macro'){ pintarMacro(); cargarMacroSemana(offMacro); }
   if(v.startsWith('pt-')) abrirPitrader(v);
-  if(v === 'micartera') cargarMiCartera();
+  if(sec === 'micartera') cargarMiCartera();
+  if(v === 'mercado'){ pintarMercado(); if(workerUrl) cargarMercadoMC(); cargarFng(); }
   if(v === 'rend') cargarRendimiento();
   if(v === 'semaforo') cargarSemaforo();
   if(v !== 'analisis') window.scrollTo(0,0);
@@ -3699,6 +3714,7 @@ $('#fEstado').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidden = !query; pintarLista(); });
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
+$('#mercado').addEventListener('click', e => { if(e.target.closest('[data-mk-ref]')){ fngTs = 0; pintarMercado(); cargarMercadoMC(); cargarFng(); } });
 $('#aGo').addEventListener('click', buscarA);
 $('#aq').addEventListener('keydown', e => { if(e.key === 'Enter') buscarA(); });
 $('#aCands').addEventListener('click', e => {
@@ -3717,6 +3733,7 @@ window.addEventListener('hashchange', () => {
 
 if((location.hash || '').length > 1) irA('fichas');
 cargar();
+if((location.hash || '').length <= 1) irA('rend');
 </script>
 </body>
 </html>
