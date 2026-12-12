@@ -220,7 +220,7 @@ h1{font-family:var(--disp);font-weight:800;font-size:clamp(25px,3.2vw,36px);lett
 /* Mi Cartera */
 .mc-ref{margin-left:auto}
 .mc-mkt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-bottom:16px}
-.mk-fng{max-width:620px;margin-top:16px}
+.mk-fng{width:300px;max-width:100%;margin-top:16px}
 .mc-mi{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 8px;text-align:center}
 .mc-mn{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin-bottom:4px}
 .mc-mc{font-family:var(--mono);font-size:17px;font-weight:700}
@@ -2290,7 +2290,7 @@ function cdEventos(tks){
 function pintarCart(){
   const el = $('#cart'); if(!el || vista !== 'cart') return;
   const tab = cdTab, nombre = PORT_NOMBRE[tab] || tab, d = cdDatos[tab], err = cdError[tab];
-  const top = `<div class="espectro"></div><div class="scr-h"><div><h1>${esc(nombre)}</h1></div>
+  const top = `<div class="espectro"></div><div class="scr-h" style="justify-content:flex-end">
     <button class="btn-mini mc-ref" data-cd-ref="1">${cdCargando[tab] ? '<span class="spin"></span> Cargando' : 'Actualizar'}</button></div>`;
   if(err === 'SIN_WORKER'){ el.innerHTML = top + '<div class="err">Esta pantalla sale del worker. Pulsa el engranaje de arriba y pega su URL.</div>'; return; }
   if(err){ el.innerHTML = top + `<div class="err">No se pudo leer ${esc(tab)} del SWING 2027: ${esc(err)}</div>`; return; }
