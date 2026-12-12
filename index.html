@@ -59,6 +59,7 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .cd-tabla th{font-size:10.5px;letter-spacing:.06em;color:#8a8aa0;font-weight:500;text-align:right;padding:9px 6px;border-bottom:1px solid #26262f;white-space:nowrap;position:sticky;top:0;background:#050507}
 .cd-tabla td{padding:8px 6px;border-bottom:1px solid #15151c;text-align:right;white-space:nowrap}
 .cd-tabla th.l,.cd-tabla td.l{text-align:left}
+.cd-tabla th[data-cd-sort],.cd-tabla th[data-cd-sorte]{cursor:pointer;user-select:none} .cd-tabla th[data-cd-sort]:hover,.cd-tabla th[data-cd-sorte]:hover{color:var(--tinta)}
 .cd-tabla tbody tr:hover td{background:#0e0e15}
 .cd-tabla td.tk{font-weight:700;color:var(--tinta)} .cd-tabla td.nm{font-family:var(--sans);color:var(--media);max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .cd-scroll{overflow-x:auto}
@@ -2205,7 +2206,18 @@ function fngGauge(titulo, d){
 /* ═══════════ CORE · SWING · RISKY ═══════════
    Leen su pestaña del SWING 2027 a través del worker y enseñan las cifras tal
    cual vienen del Sheet, sin recalcular nada. Risky es la pestaña OPCIONES. */
-let cdTab = 'CORE', cdDatos = {}, cdCargando = {}, cdError = {}, cdAbierta = null;
+let cdTab = 'CORE', cdDatos = {}, cdCargando = {}, cdError = {}, cdAbierta = null, cdSort = {col:null, dir:-1}, cdSortE = {col:null, dir:-1};
+/* Orden al pulsar un título: primero de mayor a menor; otra vez, al revés */
+const cdVal = (v) => { v = String(v ?? '').trim(); return /^[-+$€£\d.,%\s]+$/.test(v) && /\d/.test(v) ? mcDinero(v.replace('%', '')) : v.toUpperCase(); };
+function cdOrdenar(lista, get, st){
+  if(st.col == null) return lista;
+  return [...lista].sort((a, b) => { const x = cdVal(get(a)), y = cdVal(get(b));
+    if(typeof x === 'number' && typeof y === 'number') return (x - y) * st.dir;
+    if(typeof x === 'number') return -1; if(typeof y === 'number') return 1;
+    if(!x && y) return 1; if(x && !y) return -1;
+    return String(x).localeCompare(String(y), 'es') * -st.dir; });   // el texto, primero de la A a la Z
+}
+const cdFlecha = (st, k) => st.col === k ? (st.dir < 0 ? ' ▾' : ' ▴') : '';
 function cdParse(txt){
   const rows = String(txt || '').split('\n').map(mcLinea), out = {cab:null, cols:[], filas:[]};
   for(let i = 0; i < Math.min(rows.length, 8); i++){
@@ -2288,11 +2300,11 @@ function pintarCart(){
     ${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}${k('Peso', peso ? peso + '%' : '')}</div>`;
   // Cabeceras como el Sheet; las dos primeras «% / PyG» son las del día
   let vistoPct = false, vistoPyg = false;
-  const tit = d.cols.map(h => { if(h === '%' && !vistoPct){ vistoPct = true; return '% DÍA'; } if(h === 'PYG' && !vistoPyg){ vistoPyg = true; return 'PYG DÍA'; } return h; });
+  const tit = d.cols.map(h => { if(h === '%' && !vistoPct){ vistoPct = true; return '% DÍA'; } if(h === 'PYG' && !vistoPyg){ vistoPyg = true; return 'PYG DÍA'; } return h === 'DIVIDENDOS' ? 'DIV' : h; });
   const izq = new Set(['TICKER','NOMBRE','CONTRATO','DIVISA','SECTOR']);
   const conSigno = new Set(['% DÍA','PYG DÍA','PYG','%']);
   const cT = d.cols.indexOf('TICKER');
-  const filas = d.filas.map((r, i) => {
+  const filas = cdOrdenar(d.filas.map((r, i) => ({r, i})), x => x.r[cdSort.col], cdSort).map(({r, i}) => {
     const tk = r[cT], f = cdFicha(tk), com = f && has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
     const rCls = com && com.cls ? com.cls : '', ins = cdInsider(tk), clave = tab + '|' + i;
     const celdas = r.map((v, j) => { const h = tit[j], cls = (izq.has(h) ? 'l ' : '') + (h === 'TICKER' ? 'tk ' : h === 'NOMBRE' ? 'nm ' : '') + (conSigno.has(h) ? cdSigno(v) : '');
@@ -2310,12 +2322,14 @@ function pintarCart(){
     }
     return `<tr>${celdas}<td>${rBtn}</td><td>${iBtn}</td></tr>${det}`;
   }).join('');
-  const tabla = `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${tit.map(h => `<th class="${izq.has(h) ? 'l' : ''}">${esc(h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+  const tabla = `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${tit.map((h, j) => `<th class="${izq.has(h) ? 'l' : ''}" data-cd-sort="${j}">${esc(h)}${cdFlecha(cdSort, j)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   // En espera: la watchlist que tiene esta cartera como destino
   const destino = (f) => String(f.CARTERA || '').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim());
   const espera = fichas.filter(f => String(f.ESTADO || '').toLowerCase() === 'watchlist' && destino(f).includes(tab))
     .map(f => ({f, de: distEntrada(f)})).sort((a, b) => ((b.de && b.de.d) ?? -9) - ((a.de && a.de.d) ?? -9));
-  const filasE = espera.map(({f, de}) => {
+  const getE = {TICKER: x => x.f.TICKER, NOMBRE: x => nombreDe(x.f), PRECIO: x => num(x.f.PRECIO), ENTRADA: x => (zonaDe(x.f.ENTRADA_1 || '') || [null])[0], DISTANCIA: x => x.de ? x.de.d : null};
+  const esperaO = cdSortE.col ? cdOrdenar(espera, x => { const v = getE[cdSortE.col](x); return typeof v === 'number' ? String(v) : v; }, cdSortE) : espera;
+  const filasE = esperaO.map(({f, de}) => {
     const cls = !de ? '' : de.d >= 0 ? 'd-zona' : -de.d <= CERCA ? 'd-cerca' : 'd-lejos', alerta = de && (de.d >= 0 || -de.d <= 0.03);
     const p = num(f.PRECIO), ins = cdInsider(f.TICKER), com = has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
     return `<tr><td class="l tk">${esc(f.TICKER)}</td><td class="l nm" title="${esc(nombreDe(f))}">${esc(nombreDe(f))}</td>
@@ -2324,7 +2338,7 @@ function pintarCart(){
       <td><span class="cd-r ${com && com.cls ? com.cls : ''}">R</span></td><td>${ins ? `<span class="cd-r ${ins.venta ? 'i-v' : 'i-c'}">I</span>` : '<span class="cd-r">I</span>'}</td></tr>`;
   }).join('');
   const tablaE = `<div class="cd-sub">En espera</div>` + (espera.length
-    ? `<div class="cd-scroll"><table class="cd-tabla"><thead><tr><th class="l">TICKER</th><th class="l">NOMBRE</th><th>PRECIO</th><th>ENTRADA</th><th>DISTANCIA</th><th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
+    ? `<div class="cd-scroll"><table class="cd-tabla"><thead><tr>${['TICKER','NOMBRE','PRECIO','ENTRADA','DISTANCIA'].map((h, j) => `<th class="${j < 2 ? 'l' : ''}" data-cd-sorte="${h}">${h}${cdFlecha(cdSortE, h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
     : '<div class="vacio" style="padding:10px 0">Ninguna empresa de la watchlist tiene esta cartera como destino.</div>');
   // Lateral: sectores (por peso del Sheet) y eventos de la semana
   const cP = d.cols.indexOf('PESO'), cS = d.cols.indexOf('SECTOR'), por = {}; let tw = 0;
@@ -3904,6 +3918,8 @@ $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidde
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
 $('#cart').addEventListener('click', e => {
   if(e.target.closest('[data-cd-ref]')){ cargarCart(true); return; }
+  const so = e.target.closest('[data-cd-sort]'); if(so){ const j = +so.dataset.cdSort; cdSort = cdSort.col === j ? {col:j, dir:-cdSort.dir} : {col:j, dir:-1}; pintarCart(); return; }
+  const se = e.target.closest('[data-cd-sorte]'); if(se){ const h = se.dataset.cdSorte; cdSortE = cdSortE.col === h ? {col:h, dir:-cdSortE.dir} : {col:h, dir:-1}; pintarCart(); return; }
   const r = e.target.closest('[data-cd-r]'); if(r){ cdAbierta = cdAbierta === r.dataset.cdR ? null : r.dataset.cdR; pintarCart(); }
 });
 $('#mercado').addEventListener('click', e => { if(e.target.closest('[data-mk-ref]')){ fngTs = 0; pintarMercado(); cargarMercadoMC(); cargarFng(); } });
