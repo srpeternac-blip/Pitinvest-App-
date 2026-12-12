@@ -220,7 +220,7 @@ h1{font-family:var(--disp);font-weight:800;font-size:clamp(25px,3.2vw,36px);lett
 /* Mi Cartera */
 .mc-ref{margin-left:auto}
 .mc-mkt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-bottom:16px}
-.mk-fng{max-width:420px}
+.mk-fng{max-width:620px;margin-top:16px}
 .mc-mi{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 8px;text-align:center}
 .mc-mn{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin-bottom:4px}
 .mc-mc{font-family:var(--mono);font-size:17px;font-weight:700}
@@ -2188,11 +2188,9 @@ function pintarMercado(){
   const filas = !workerUrl ? '<tr><td colspan="3" class="neg">Las cotizaciones salen del worker. Pulsa el engranaje de arriba y pega su URL.</td></tr>'
     : !mcMercado ? '<tr><td colspan="3"><span class="spin"></span> Cargando cotizaciones…</td></tr>'
     : mcMercado.map(x => `<tr><td class="l">${esc(x.n)}</td><td>${val(x)}</td><td>${pc(x.d)}</td></tr>`).join('');
-  const fg = (lab, d) => { if(!d || d.valor == null || isNaN(d.valor)) return `<tr><td class="l">${lab}</td><td>—</td><td></td></tr>`;
-    const est = FNG_ES[String(d.estado || '').toLowerCase()] || d.estado || '';
-    return `<tr><td class="l">${lab}</td><td style="color:${fngColor(d.valor)}">${Math.round(d.valor)} · ${esc(est)}</td><td class="tenue">${d.previo != null ? 'ayer ' + Math.round(d.previo) : ''}</td></tr>`; };
   el.innerHTML = top + `<div class="cd-wrap mk-wrap"><table class="cd-tabla mk-tabla"><thead><tr><th class="l">MERCADO</th><th>ÚLTIMO</th><th>CAMBIO HOY</th></tr></thead><tbody>${filas}
-    <tr class="mk-sep"><td colspan="3"></td></tr>${fg('Miedo y codicia · bolsa', fng && fng.bolsa)}${fg('Miedo y codicia · cripto', fng && fng.cripto)}</tbody></table></div>`;
+    </tbody></table></div>
+    <div class="card mc-side mk-fng"><div class="card-cab">Fear &amp; Greed</div><div class="card-cuerpo mc-fng">${fngGauge('Bolsa', fng && fng.bolsa)}${fngGauge('Cripto', fng && fng.cripto)}</div></div>`;
 }
 function fngGauge(titulo, d){
   if(!d || d.valor == null || isNaN(d.valor)) return `<div class="fng"><div class="fng-t">${titulo}</div><div class="fng-v nd">—</div></div>`;
