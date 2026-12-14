@@ -1928,7 +1928,7 @@ $('#tareas').addEventListener('keydown', e => {
    del worker (/sheet?tab=…), que no está publicado: solo el worker lo ve.
    Encima: barra de mercado. Al lado: sectores, resultados de dos semanas e
    insiders de 7 días. Botones por posición: R (presenta) e I (insider). */
-const MC_TABS = ['SWING','OPCIONES','QF','CORE'];
+const MC_TABS = ['SWING','OPCIONES','CORE'];   // QF desaparece en 2027
 const MC_XMAP = {lon:'.L',lse:'.L',epa:'.PA',ams:'.AS',bru:'.BR',asx:'.AX',tse:'.TO',tsx:'.TO',cve:'.V',bit:'.MI',xetr:'.DE',fra:'.F',bme:'.MC',swx:'.SW',hkex:'.HK',tyo:'.T',nse:'.NS',bse:'.BO'};
 const MC_MKT = [{n:'S&P 500',s:'ES=F'},{n:'Nasdaq',s:'NQ=F'},{n:'Russell',s:'RTY=F'},{n:'VIX',s:'^VIX'},{n:'Oro',s:'GC=F'},{n:'WTI',s:'CL=F'},{n:'Bitcoin',s:'BTC-USD'},{n:'Bono 10 años',s:'^TNX'},{n:'Dólar (DXY)',s:'DX-Y.NYB'}];
 let mcRaw = {}, mcPos = [], mcTot = {}, mcOk = false, mcCargando = false, mcError = '';
