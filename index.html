@@ -65,6 +65,7 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .cd-tabla.fijo{table-layout:fixed} .cd-tabla.fijo td,.cd-tabla.fijo th{overflow:hidden;text-overflow:ellipsis}
 .cd-tabla th[data-cd-sort],.cd-tabla th[data-cd-sorte]{cursor:pointer;user-select:none} .cd-tabla th[data-cd-sort]:hover,.cd-tabla th[data-cd-sorte]:hover{color:var(--tinta)}
 .cd-tabla tbody tr:hover td{background:#2a2b31}
+[data-fk]{cursor:pointer} .cd-tabla td[data-fk]:hover,.mic-li[data-fk]:hover b{text-decoration:underline}
 .cd-tabla td.tk,.cd-tabla td.nm{background:#202125} .cd-tabla td.tk small{font-weight:500;font-size:10.5px;color:#8d8e96;margin-left:3px}
 .cd-tabla td.sc{color:#8d8e96} .cd-fecha{font-size:12px;color:#c9cad1;margin-left:7px;vertical-align:middle}
 .cd-tabla td.tk{color:var(--tinta)} .cd-tabla td.nm{color:#8d8e96;max-width:165px;overflow:hidden;text-overflow:ellipsis;font-size:12px}
@@ -2450,7 +2451,7 @@ function pintarMic(){
       `<div class="mic-m"><div class="mic-mv ${cls(v)}">${v ? NF.format(Math.round(v)) : ''}</div><div class="mic-mcol"><i class="${v < 0 ? 'neg' : 'pos'}" style="height:${Math.abs(v || 0)/maxAbs*100}%"></i></div><div class="mic-ml">${MESC[i]}</div></div>`).join('')}</div>`
     : micPygErr ? `<div class="err">No se pudo leer la pestaña PyG: ${esc(micPygErr)}</div>` : '<div class="vacio"><span class="spin"></span></div>'}</div>`;
   // Mayores, mejores y peores
-  const linea = (p, val) => `<div class="mic-li"><b>${esc(String(p.tk).split(':').pop())}</b><span>${esc(PORT_NOMBRE[p.tab] || p.tab)}</span><em>${val}</em></div>`;
+  const linea = (p, val) => `<div class="mic-li" data-fk="${esc(p.tk)}"><b>${esc(String(p.tk).split(':').pop())}</b><span>${esc(PORT_NOMBRE[p.tab] || p.tab)}</span><em>${val}</em></div>`;
   const mayores = [...ps].sort((a, b) => b.eur - a.eur).slice(0, 3);
   const conPct = ps.filter(p => p.pct != null);
   const mejores = [...conPct].sort((a, b) => b.pct - a.pct).slice(0, 5), peores = [...conPct].sort((a, b) => a.pct - b.pct).slice(0, 5);
@@ -2460,7 +2461,7 @@ function pintarMic(){
     <div class="cd-side"><h3>PEORES</h3>${peores.map(p => linea(p, pc(p.pct))).join('')}</div></div>`;
   // Posiciones, plegadas
   const posTabla = micVerPos ? `<div class="cd-wrap" style="margin-top:10px"><div class="cd-scroll"><table class="cd-tabla" data-ak="mic-pos"><thead><tr><th class="l">TICKER</th><th class="l">CARTERA</th><th class="l">NOMBRE</th><th>PESO</th><th>VALOR (€)</th><th>% PYG</th></tr></thead><tbody>${
-      [...ps].sort((a, b) => b.eur - a.eur).map(p => `<tr><td class="l tk"><b>${esc(String(p.tk).split(':').pop())}</b></td><td class="l sc">${esc(PORT_NOMBRE[p.tab] || p.tab)}</td><td class="l nm">${esc(String(p.nombre || '').toUpperCase())}</td><td>${(p.eur/tot*100).toFixed(1).replace('.', ',')}%</td><td>${NF.format(Math.round(p.eur))}</td><td>${pc(p.pct)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+      [...ps].sort((a, b) => b.eur - a.eur).map(p => `<tr><td class="l tk" data-fk="${esc(p.tk)}"><b>${esc(String(p.tk).split(':').pop())}</b></td><td class="l sc">${esc(PORT_NOMBRE[p.tab] || p.tab)}</td><td class="l nm" data-fk="${esc(p.tk)}">${esc(String(p.nombre || '').toUpperCase())}</td><td>${(p.eur/tot*100).toFixed(1).replace('.', ',')}%</td><td>${NF.format(Math.round(p.eur))}</td><td>${pc(p.pct)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
   const pos = `<button class="mic-plegar" data-mic-pos="1">${micVerPos ? '▾' : '▸'} POSICIONES (${ps.length})</button>${posTabla}`;
   el.innerHTML = top + kpis + `<div class="mic-grid">${porCartera}${porSector}${porPais}</div>${pygMes}${listas}${pos}`;
   anchosEn(el);
@@ -2523,8 +2524,8 @@ function pintarCart(){
     const tk = r[cT], f = cdFicha(tk), com = f && has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
     const rCls = com && com.cls ? com.cls : '', ins = cdInsider(tk), clave = tab + '|' + i, fp = fechaProx(f);
     const celdas = COLS.map(([k, , al]) => { const v = r[C[k]] || '';
-      if(k === 'TICKER') return `<td class="l tk">${instr(tk, r)}</td>`;
-      if(k === 'NOMBRE') return `<td class="l nm" title="${esc(v)}">${esc(v.toUpperCase())}</td>`;
+      if(k === 'TICKER') return `<td class="l tk" data-fk="${esc(tk)}">${instr(tk, r)}</td>`;
+      if(k === 'NOMBRE') return `<td class="l nm" data-fk="${esc(tk)}" title="${esc(v)}">${esc(v.toUpperCase())}</td>`;
       if(k === 'DIV') return `<td>${cdNum(v) ? esc(v) : ''}</td>`;
       return `<td class="${al} ${k === 'SECTOR' ? 'sc' : ''} ${conSigno.has(k) ? cdSigno(v) : ''}">${esc(v)}</td>`; }).join('');
     const rBtn = f ? `<button class="cd-r ${rCls}" data-cd-r="${esc(clave)}" title="Últimos resultados">R</button>` : '<span class="cd-r" title="Sin ficha">R</span>';
@@ -2550,7 +2551,7 @@ function pintarCart(){
   const filasE = esperaO.map(({f, de}) => {
     const cls = !de ? '' : de.d >= 0 ? 'd-zona' : -de.d <= CERCA ? 'd-cerca' : 'd-lejos', alerta = de && (de.d >= 0 || -de.d <= 0.03);
     const p = num(f.PRECIO), ins = cdInsider(f.TICKER), com = has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
-    return `<tr><td class="l tk">${esc(f.TICKER)}</td><td class="l nm" title="${esc(nombreDe(f))}">${esc(nombreDe(f))}</td>
+    return `<tr><td class="l tk" data-fk="${esc(f.TICKER)}">${esc(f.TICKER)}</td><td class="l nm" data-fk="${esc(f.TICKER)}" title="${esc(nombreDe(f))}">${esc(nombreDe(f))}</td>
       <td>${p == null ? '—' : esc(fmtNum(p, p >= 100 ? 0 : 2))}</td><td>${has(f.ENTRADA_1) ? esc(String(f.ENTRADA_1).trim()) : '—'}</td>
       <td>${de ? `<span class="cd-dist ${cls}">${esc(de.txt)}</span>${alerta ? '<span class="cd-alerta" title="Cerca de la entrada">!</span>' : ''}` : '—'}</td>
       <td><span class="cd-r ${com && com.cls ? com.cls : ''}">R</span></td><td>${ins ? `<span class="cd-r ${ins.venta ? 'i-v' : 'i-c'}">I</span>` : '<span class="cd-r">I</span>'}</td></tr>`;
@@ -4218,6 +4219,13 @@ $('#fEstado').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidden = !query; pintarLista(); });
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
+/* Pinchar una empresa en Mi Cartera, Core, Swing o Risky abre su ficha; si no
+   tiene ficha, su análisis fundamental. */
+function irFichaDe(tk){ const f = cdFicha(tk); if(f) irAFicha(f.TICKER); else analizar(String(tk).split(':').pop()); }
+document.addEventListener('click', e => {
+  if(anchoArrastrando || e.target.closest('.cd-rs, a, button')) return;
+  const c = e.target.closest('#mic [data-fk], #cart [data-fk]'); if(c) irFichaDe(c.dataset.fk);
+});
 $('#mic').addEventListener('click', e => {
   const b = e.target.closest('[data-mic-sel]'); if(b){ micSel = b.dataset.micSel; try{ localStorage.setItem('pitinvest_mic_sel', micSel); }catch(x){} pintarMic(); return; }
   if(e.target.closest('[data-mic-pos]')){ micVerPos = !micVerPos; pintarMic(); return; }
