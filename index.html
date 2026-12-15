@@ -3564,7 +3564,7 @@ function abrir(tk, mantenerScroll){
                  has(s0.VS_MEDIANA) ? `<b>vs mediana</b> ${esc(s0.VS_MEDIANA)}` : '']
       .filter(Boolean).join(' <span class="gion">—</span> ');
     const v = String(s0.VALORACION || '').trim(), cls = VAL[v.toLowerCase()];
-    if(!per && !v) return pend('valorar');
+    if(!per && !v) return `<div class="resline" id="val-auto"><span class="f27-cab" style="margin-left:0">calculando…</span></div>`;
     return `<div class="resline">${per}${v ? `<span class="rver ${cls || ''}">${esc(v)}</span>` : ''}</div>`;
   };
   const bloqueRes27 = () => {
@@ -3637,6 +3637,43 @@ function abrir(tk, mantenerScroll){
       ${has(f.RESUMEN) ? `<h4 class="sec">Resumen</h4><div class="txt">${esc(f.RESUMEN)}</div>` : ''}
     </div>`;
   if(!mantenerScroll) window.scrollTo(0,0);
+  if($('#val-auto')) valAuto(f.TICKER, sym);
+}
+/* Valoración automática cuando SEMANAL no la trae: PER forward actual frente a
+   la mediana de su PER forward anual (Yahoo, por el worker). Solo forward con
+   forward: si no hay histórico forward, no se compara con el trailing.
+   Barata si está más de un 10% por debajo de la mediana, cara si más de un 10%
+   por encima. Lo que se escriba en SEMANAL manda sobre esto. */
+const valCache = {};
+async function valAuto(tk, sym){
+  let d = valCache[sym];
+  if(!d){
+    try{
+      const [j, ts] = await Promise.all([
+        api('/summary/' + encodeURIComponent(sym) + '?modules=summaryDetail,defaultKeyStatistics'),
+        api('/timeseries/' + encodeURIComponent(sym) + '?types=annualForwardPeRatio&years=10').catch(() => null)]);
+      const m = j && j.quoteSummary && j.quoteSummary.result && j.quoteSummary.result[0] || {};
+      const SD = m.summaryDetail || {}, KS = m.defaultKeyStatistics || {};
+      const perFwd = rv(SD.forwardPE) != null ? rv(SD.forwardPE) : rv(KS.forwardPE);
+      const r = ((ts && ts.timeseries && ts.timeseries.result) || []).find(x => x.meta && x.meta.type && x.meta.type[0] === 'annualForwardPeRatio');
+      const hist = ((r && r.annualForwardPeRatio) || []).filter(x => x && x.reportedValue && x.reportedValue.raw != null)
+        .map(x => x.reportedValue.raw).filter(x => x > 0 && x < 200);
+      d = valCache[sym] = {perFwd: perFwd > 0 ? perFwd : null, med: hist.length >= 3 ? mediana(hist) : null, n: hist.length};
+    }catch(e){ d = {perFwd: null, med: null, n: 0, err: true}; }
+  }
+  const el = $('#val-auto');
+  if(!el || String(sel || "").toUpperCase() !== String(tk).toUpperCase()) return;
+  if(d.perFwd == null && d.med == null){
+    el.outerHTML = `<div class="pend">Pendiente de valorar${d.err ? ' (sin conexión con el worker)' : ''}</div>`; return; }
+  const x = d.perFwd != null && d.med ? d.perFwd / d.med - 1 : null;
+  const v = x == null ? null : x < -0.10 ? ['barata','r-bien'] : x > 0.10 ? ['cara','r-mal'] : ['en precio','r-medio'];
+  el.innerHTML = [
+      d.perFwd != null ? `<b>PER fwd</b> ${fmtNum(d.perFwd, 1)}` : '',
+      d.med ? `<b>Mediana</b> ${fmtNum(d.med, 1)} <span class="f27-cab" style="margin-left:2px">(${d.n} años)</span>` : '<b>Mediana</b> sin histórico',
+      x != null ? `<b>vs mediana</b> ${x > 0 ? '+' : ''}${fmtNum(x * 100, 0)}%` : ''
+    ].filter(Boolean).join(' <span class="gion">—</span> ') +
+    (v ? `<span class="rver ${v[1]}">${v[0]}</span>` : '') +
+    `<span class="f27-cab">auto · Yahoo</span>`;
 }
 
 /* ═══════════ VALORACIÓN ═══════════ */
