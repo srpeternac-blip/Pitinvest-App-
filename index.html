@@ -1232,7 +1232,7 @@ function conservaVivos(nuevas, viejas, marcarComoViejo){
 const COLS_EMP = ['TICKER','NOMBRE','SIMBOLO_GF','ESTADO','CARTERA','BLOQUE_CORE','POR_QUE_LA_TENGO',
   'ROMPE_TESIS','SECTOR','SUBSECTOR','DESCRIPCION','PROX_RESULTADOS','PRECIO'];
 const COLS_SEM = ['FECHA','TICKER','NOMBRE','COMENTARIO','ENTRADA','NUEVA_ENTRADA','PARCIAL','SALIDA',
-  'ZONA_INTERES','PER_FWD','MEDIANA_PER','VS_MEDIANA','VALORACION','AUTOR'];
+  'ZONA_INTERES','VALORACION','AUTOR'];
 const COLS_RES = ['FECHA','TICKER','NOMBRE','TRIMESTRE','VEREDICTO','COMENTARIO','QUE_VIGILAR','AUTOR'];
 function porTicker(filas){
   const m = new Map();
@@ -3559,14 +3559,14 @@ function abrir(tk, mantenerScroll){
     return m ? `${+m[3]}-${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]}` : String(d || ''); };
   const fechaTag = (d) => has(d) ? `<span class="f27-fecha">${esc(fechaCorta(d))}</span>` : '';
   const VAL = {barata:'r-bien', 'en precio':'r-medio', cara:'r-mal'};
+  /* Los números salen solos de Yahoo; el veredicto, solo del repaso semanal
+     (el último VALORACION escrito para este ticker). */
   const bloqueVal = () => {
-    const per = [has(s0.PER_FWD) ? `<b>PER fwd</b> ${esc(s0.PER_FWD)}` : '',
-                 has(s0.MEDIANA_PER) ? `<b>Mediana</b> ${esc(s0.MEDIANA_PER)}` : '',
-                 has(s0.VS_MEDIANA) ? `<b>vs mediana</b> ${esc(s0.VS_MEDIANA)}` : '']
-      .filter(Boolean).join(' <span class="gion">—</span> ');
-    const v = String(s0.VALORACION || '').trim(), cls = VAL[v.toLowerCase()];
-    if(!per && !v) return `<div class="resline" id="val-auto"><span class="f27-cab" style="margin-left:0">calculando…</span></div>`;
-    return `<div class="resline">${per}${v ? `<span class="rver ${cls || ''}">${esc(v)}</span>` : ''}</div>`;
+    const sv = es27 && f.SEM.find(x => has(x.VALORACION));
+    const v = sv ? String(sv.VALORACION).trim() : '', cls = VAL[v.toLowerCase()];
+    const ver = v ? `<span class="rver ${cls || ''}" style="margin-left:0">${esc(v)}</span> ${fechaTag(sv.FECHA)}`
+                  : `<span class="f27-cab" style="margin-left:0">sin valorar en el repaso</span>`;
+    return `<div class="resline">${ver}</div><div class="resline" id="val-auto"><span class="f27-cab" style="margin-left:0">calculando…</span></div>`;
   };
   const bloqueRes27 = () => {
     if(!has(r0.VEREDICTO) && !has(r0.COMENTARIO)) return pend('registrar');
@@ -3640,41 +3640,32 @@ function abrir(tk, mantenerScroll){
   if(!mantenerScroll) window.scrollTo(0,0);
   if($('#val-auto')) valAuto(f.TICKER, sym);
 }
-/* Valoración automática cuando SEMANAL no la trae: PER forward actual frente a
-   la mediana de su PER forward anual (Yahoo, por el worker). Solo forward con
-   forward: si no hay histórico forward, no se compara con el trailing.
-   Barata si está más de un 10% por debajo de la mediana, cara si más de un 10%
-   por encima. Lo que se escriba en SEMANAL manda sobre esto. */
-const valCache = {};
+/* Valoración: tres múltiplos de Yahoo, por el worker, sin veredicto. Se
+   guardan un día en el navegador. P/FCF = capitalización / FCF; si el FCF es
+   negativo, n/s. */
+let valCache = {};
+try{ valCache = JSON.parse(localStorage.getItem('pitinvest_val3') || '{}'); }catch(e){}
 async function valAuto(tk, sym){
   let d = valCache[sym];
-  if(!d){
+  if(!d || Date.now() - d.ts > 864e5){
     try{
-      const [j, ts] = await Promise.all([
-        api('/summary/' + encodeURIComponent(sym) + '?modules=summaryDetail,defaultKeyStatistics'),
-        api('/timeseries/' + encodeURIComponent(sym) + '?types=annualForwardPeRatio&years=10').catch(() => null)]);
+      const j = await api('/summary/' + encodeURIComponent(sym) + '?modules=price,summaryDetail,defaultKeyStatistics,financialData');
       const m = j && j.quoteSummary && j.quoteSummary.result && j.quoteSummary.result[0] || {};
-      const SD = m.summaryDetail || {}, KS = m.defaultKeyStatistics || {};
-      const perFwd = rv(SD.forwardPE) != null ? rv(SD.forwardPE) : rv(KS.forwardPE);
-      const r = ((ts && ts.timeseries && ts.timeseries.result) || []).find(x => x.meta && x.meta.type && x.meta.type[0] === 'annualForwardPeRatio');
-      const hist = ((r && r.annualForwardPeRatio) || []).filter(x => x && x.reportedValue && x.reportedValue.raw != null)
-        .map(x => x.reportedValue.raw).filter(x => x > 0 && x < 200);
-      d = valCache[sym] = {perFwd: perFwd > 0 ? perFwd : null, med: hist.length >= 3 ? mediana(hist) : null, n: hist.length};
-    }catch(e){ d = {perFwd: null, med: null, n: 0, err: true}; }
+      const P = m.price || {}, SD = m.summaryDetail || {}, KS = m.defaultKeyStatistics || {}, FD = m.financialData || {};
+      const per = rv(SD.forwardPE) != null ? rv(SD.forwardPE) : rv(KS.forwardPE);
+      const cap = rv(P.marketCap) != null ? rv(P.marketCap) : rv(SD.marketCap), fcf = rv(FD.freeCashflow);
+      d = {ts: Date.now(), per, ev: rv(KS.enterpriseToEbitda),
+           pfcf: cap && fcf != null ? (fcf > 0 ? cap / fcf : 'ns') : null};
+      valCache[sym] = d;
+      try{ localStorage.setItem('pitinvest_val3', JSON.stringify(valCache)); }catch(e){}
+    }catch(e){ d = {err: true}; }
   }
   const el = $('#val-auto');
-  if(!el || String(sel || "").toUpperCase() !== String(tk).toUpperCase()) return;
-  if(d.perFwd == null && d.med == null){
-    el.outerHTML = `<div class="pend">Pendiente de valorar${d.err ? ' (sin conexión con el worker)' : ''}</div>`; return; }
-  const x = d.perFwd != null && d.med ? d.perFwd / d.med - 1 : null;
-  const v = x == null ? null : x < -0.10 ? ['barata','r-bien'] : x > 0.10 ? ['cara','r-mal'] : ['en precio','r-medio'];
-  el.innerHTML = [
-      d.perFwd != null ? `<b>PER fwd</b> ${fmtNum(d.perFwd, 1)}` : '',
-      d.med ? `<b>Mediana</b> ${fmtNum(d.med, 1)} <span class="f27-cab" style="margin-left:2px">(${d.n} años)</span>` : '<b>Mediana</b> sin histórico',
-      x != null ? `<b>vs mediana</b> ${x > 0 ? '+' : ''}${fmtNum(x * 100, 0)}%` : ''
-    ].filter(Boolean).join(' <span class="gion">—</span> ') +
-    (v ? `<span class="rver ${v[1]}">${v[0]}</span>` : '') +
-    `<span class="f27-cab">auto · Yahoo</span>`;
+  if(!el || String(sel || '').toUpperCase() !== String(tk).toUpperCase()) return;
+  if(d.err){ el.innerHTML = '<span class="f27-cab" style="margin-left:0">múltiplos no disponibles (sin conexión con el worker)</span>'; return; }
+  const n = (x) => x === 'ns' ? 'n/s' : x == null || !isFinite(x) ? '—' : fmtNum(x, 1);
+  el.innerHTML = [`<b>PER fwd</b> ${n(d.per)}`, `<b>EV/EBITDA</b> ${n(d.ev)}`, `<b>P/FCF</b> ${n(d.pfcf)}`]
+    .join(' <span class="gion">—</span> ') + `<span class="f27-cab">auto · Yahoo</span>`;
 }
 
 /* ═══════════ VALORACIÓN ═══════════ */
