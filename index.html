@@ -645,6 +645,9 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .cifra b{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--tenue)}
 .pend{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--tenue);
   border:1px dashed var(--borde);border-radius:7px;padding:5px 10px;display:inline-block}
+.f27-fecha{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--tenue);margin-right:8px}
+.f27-cab{font-family:var(--mono);font-size:12px;color:var(--tenue);margin-left:10px}
+.f27-bloque{color:var(--verde);border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08);margin-right:6px}
 .vigilar{margin-top:11px;border-left:3px solid var(--pos);background:rgba(247,184,60,.07);
   border-radius:0 9px 9px 0;padding:11px 14px;font-size:14.5px;line-height:1.6;color:var(--media)}
 .vigilar b{display:block;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.15em;
@@ -913,7 +916,8 @@ h4.sec:first-child{margin-top:0}
    · Resultados → calendario de Nasdaq vía el worker, igual que PITrader App
    · Macro      → calendario económico de Nasdaq; si no responde, la pestaña MACRO del Sheet */
 const PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRNo2O9533CznKAtQ6BRYvGHOVYDUaMv9qcrSCErlvENSyF6U35fckkGL7-x0QQtnAhSSaMpFL9BbiO/pub';
-const GID = { FICHAS:'0', HISTORIAL:'457418746', MACRO:'1130086902', PENDIENTES:'1011136016', SECTORES:'402170160' };
+const GID = { FICHAS:'0', HISTORIAL:'457418746', MACRO:'1130086902', PENDIENTES:'1011136016', SECTORES:'402170160',
+  EMPRESAS:'2001', SEMANAL:'2002', RESULTADOS:'2003' };
 const CARTERA_PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSXSofvMaT7bYXduO3ywx6Pg5q-cZccTc2GcitfKbv9pvqaDIW_0xR2RHamWwt1h6KVxpf5Vm0EwLe-/pub';
 const CERCA = 0.08;               // ámbar si falta un 8% o menos para el nivel
 const DIAS_PENDIENTES = 7;
@@ -1221,10 +1225,46 @@ function conservaVivos(nuevas, viejas, marcarComoViejo){
 }
 /* Varias descargas de la misma carga: lo que falta en una suele venir en otra.
    Juntarlas no es dato viejo, así que eso no se marca. */
+/* Fichas 2027: EMPRESAS (una fila por empresa), SEMANAL y RESULTADOS (solo se
+   añaden filas; vale la última de cada ticker). Se convierten a la misma forma
+   que la ficha de siempre para que el resto de la app no cambie. */
+const COLS_EMP = ['TICKER','NOMBRE','SIMBOLO_GF','ESTADO','CARTERA','BLOQUE_CORE','POR_QUE_LA_TENGO',
+  'ROMPE_TESIS','SECTOR','SUBSECTOR','DESCRIPCION','PROX_RESULTADOS','PRECIO'];
+const COLS_SEM = ['FECHA','TICKER','NOMBRE','COMENTARIO','ENTRADA','NUEVA_ENTRADA','PARCIAL','SALIDA',
+  'ZONA_INTERES','PER_FWD','MEDIANA_PER','VS_MEDIANA','VALORACION','AUTOR'];
+const COLS_RES = ['FECHA','TICKER','NOMBRE','TRIMESTRE','VEREDICTO','COMENTARIO','QUE_VIGILAR','AUTOR'];
+function porTicker(filas){
+  const m = new Map();
+  filas.forEach((o, i) => { o._i = i; const k = o.TICKER.toUpperCase();
+    if(!m.has(k)) m.set(k, []); m.get(k).push(o); });
+  // lo más reciente primero; a igual fecha, la fila escrita después
+  m.forEach(a => a.sort((x, y) => String(y.FECHA).localeCompare(String(x.FECHA)) || y._i - x._i));
+  return m;
+}
+function fichas2027(tEmp, tSem, tRes){
+  const emp = aObjetos(parseCSV(tEmp), COLS_EMP).filter(o => has(o.TICKER));
+  const sem = porTicker(aObjetos(parseCSV(tSem), COLS_SEM).filter(o => has(o.TICKER)));
+  const res = porTicker(aObjetos(parseCSV(tRes), COLS_RES).filter(o => has(o.TICKER)));
+  return emp.map(e => {
+    const k = e.TICKER.toUpperCase(), ss = sem.get(k) || [], rr = res.get(k) || [];
+    const s0 = ss[0] || {}, r0 = rr[0] || {};
+    return {...e, FORMATO: '2027', SEM: ss, RES: rr,
+      ENTRADA_1: s0.ENTRADA || '', ENTRADA_2: s0.NUEVA_ENTRADA || '', PARCIAL: s0.PARCIAL || '',
+      SALIDA: s0.SALIDA || '', ZONA_INTERES: s0.ZONA_INTERES || '', PLAN_ACCION: s0.COMENTARIO || '',
+      RES_COMENTARIO: has(r0.VEREDICTO) ? r0.VEREDICTO + '. ' + (r0.COMENTARIO || '') : (r0.COMENTARIO || ''),
+      QUE_VIGILAR: r0.QUE_VIGILAR || '', ACTUALIZADO: s0.FECHA || ''};
+  });
+}
 async function pedirFichas(intentos = 4){
   let mejor = [];
   for(let i = 0; i < intentos; i++){
-    const fs = filasAObjetos(parseCSV(await pedir('FICHAS')));
+    let fs = [];
+    const tEmp = await pedirSuave('EMPRESAS');
+    if(tEmp.trim()){
+      const [tSem, tRes] = await Promise.all([pedirSuave('SEMANAL'), pedirSuave('RESULTADOS')]);
+      fs = fichas2027(tEmp, tSem, tRes);
+    }
+    if(!fs.length) fs = filasAObjetos(parseCSV(await pedir('FICHAS')));
     mejor = mejor.length ? conservaVivos(fs, mejor, false) : fs;
     if(!faltaAlgo(mejor)) break;
     if(i < intentos - 1) await new Promise(r => setTimeout(r, 700));
@@ -3160,8 +3200,7 @@ const ESTADOS = [
   ['watchlist', 'Watchlist', f => (f.ESTADO || '').toLowerCase() === 'watchlist'],
   ['core',      'Core',      f => enCartera(f, 'CORE')],
   ['swing',     'Swing',     f => enCartera(f, 'SWING')],
-  ['opciones',  'Opciones',  f => enCartera(f, 'OPCIONES')],
-  ['qf',        'QF',        f => enCartera(f, 'QF')]
+  ['opciones',  'Opciones',  f => enCartera(f, 'OPCIONES')]
 ];
 function enCartera(f, clave){
   return (f.ESTADO || '').toLowerCase() === 'cartera'
@@ -3445,6 +3484,10 @@ function abrir(tk, mantenerScroll){
   const precio = num(f.PRECIO);
   const plPct = fraccion(f.PL_PCT), plImp = num(f.PL_IMP);
   const hist = historial.filter(h => (h.TICKER || '').toUpperCase() === tk)
+    .concat(f.FORMATO === '2027' ? [
+      ...f.SEM.slice(1).filter(x => has(x.COMENTARIO)).map(x => ({FECHA: x.FECHA, AGENTE: 'Semana', NOTA: x.COMENTARIO})),
+      ...f.RES.slice(1).map(x => ({FECHA: x.FECHA, AGENTE: 'Resultados' + (has(x.TRIMESTRE) ? ' ' + x.TRIMESTRE : ''),
+        NOTA: [x.VEREDICTO, x.COMENTARIO].filter(has).join('. ')}))] : [])
     .sort((a,b) => String(b.FECHA).localeCompare(String(a.FECHA)));   // lo más reciente arriba
 
   // Ganancia: solo si la tiene en cartera y el Sheet la ha traído del SWING 2026
@@ -3509,7 +3552,49 @@ function abrir(tk, mantenerScroll){
     fila('Próximos', bloqueProx +
       (has(f.QUE_VIGILAR) ? `<div class="vigilar"><b>Qué vigilar</b>${esc(f.QUE_VIGILAR)}</div>` : ''))
   ];
-  const filasGen = [
+  const es27 = f.FORMATO === '2027';
+  const s0 = es27 && f.SEM[0] || {}, r0 = es27 && f.RES[0] || {};
+  const fechaCorta = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${+m[3]}-${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]}` : String(d || ''); };
+  const fechaTag = (d) => has(d) ? `<span class="f27-fecha">${esc(fechaCorta(d))}</span>` : '';
+  const VAL = {barata:'r-bien', 'en precio':'r-medio', cara:'r-mal'};
+  const bloqueVal = () => {
+    const per = [has(s0.PER_FWD) ? `<b>PER fwd</b> ${esc(s0.PER_FWD)}` : '',
+                 has(s0.MEDIANA_PER) ? `<b>Mediana</b> ${esc(s0.MEDIANA_PER)}` : '',
+                 has(s0.VS_MEDIANA) ? `<b>vs mediana</b> ${esc(s0.VS_MEDIANA)}` : '']
+      .filter(Boolean).join(' <span class="gion">—</span> ');
+    const v = String(s0.VALORACION || '').trim(), cls = VAL[v.toLowerCase()];
+    if(!per && !v) return pend('valorar');
+    return `<div class="resline">${per}${v ? `<span class="rver ${cls || ''}">${esc(v)}</span>` : ''}</div>`;
+  };
+  const bloqueRes27 = () => {
+    if(!has(r0.VEREDICTO) && !has(r0.COMENTARIO)) return pend('registrar');
+    const c = partesComentario(f.RES_COMENTARIO);
+    const cab = [has(r0.TRIMESTRE) ? esc(r0.TRIMESTRE) : '', fechaTag(r0.FECHA)].filter(Boolean).join(' ');
+    return `<div class="resline">${c.tit ? `<span class="rver ${c.cls}" style="margin-left:0">${esc(c.tit)}</span>` : ''}${cab ? ` <span class="f27-cab">${cab}</span>` : ''}</div>${c.cuerpo}`;
+  };
+  // En watchlist la entrada ya tiene su fila: aquí no se repite
+  const niv27 = nivelesPlan(esWatch ? {...f, ENTRADA_1: '', ENTRADA_2: ''} : f);
+  const bloqueSem = has(s0.COMENTARIO)
+    ? `<div class="txt">${fechaTag(s0.FECHA)}${esc(s0.COMENTARIO)}</div>` + niv27
+    : (niv27 || pend('comentar esta semana'));
+  const porque = has(f.POR_QUE_LA_TENGO) && !/^pendiente de decir\.?$/i.test(f.POR_QUE_LA_TENGO.trim())
+    ? `<div class="txt">${has(f.BLOQUE_CORE) ? `<span class="pchip f27-bloque">${esc(f.BLOQUE_CORE)}</span> ` : ''}${esc(f.POR_QUE_LA_TENGO)}</div>`
+    : pend(esWatch ? 'decir por qué la quieres' : 'decir por qué la tienes');
+  const filas27 = [
+    fila('Descripción', texto(f.DESCRIPCION, 'describir')),
+    fila('Sector', sector ? `<div class="txt">${sector}</div>` : pend('clasificar')),
+    esWatch ? fila('Cartera', has(f.CARTERA) ? `<div class="txt">${esc(f.CARTERA)}</div>` : pend('asignar')) : '',
+    fila(esWatch ? 'Por qué la quiero' : 'Por qué la tengo', porque),
+    esWatch ? fila('Entrada', bloqueEntrada(f)) : '',
+    fila('Semana', bloqueSem),
+    fila('Valoración', bloqueVal()),
+    fila('Resultados', bloqueRes27()),
+    fila('Próximos', bloqueProx +
+      (has(f.QUE_VIGILAR) ? `<div class="vigilar"><b>Qué vigilar</b>${esc(f.QUE_VIGILAR)}</div>` : '')),
+    fila('Rompe la tesis', texto(f.ROMPE_TESIS, 'decir'))
+  ].join('');
+  const filasGen = es27 ? filas27 : [
     fila('Descripción', texto(f.DESCRIPCION, 'describir')),
     fila('Sector', sector ? `<div class="txt">${sector}</div>` : pend('clasificar')),
     esWatch ? fila('Cartera', has(f.CARTERA) ? `<div class="txt">${esc(f.CARTERA)}</div>` : pend('asignar')) : '',
