@@ -2098,6 +2098,16 @@ function mcPestana(txt, tab){
 async function mcPool(items, n, fn){ let i = 0;
   await Promise.all(Array(Math.min(n, items.length)).fill(0).map(async () => { while(i < items.length){ const k = i++; await fn(items[k], k); } })); }
 
+/* Pide una pestaña del SWING por el worker. Dentro de la app la cartera Risky
+   sigue llamándose OPCIONES, pero en el Sheet la pestaña ahora es RISKY (dic-2026):
+   se pide RISKY y, si no existe, OPCIONES. */
+async function pedirHoja(tab){
+  const u = workerUrl.replace(/\/+$/, '') + '/sheet?tab=';
+  const nombres = tab === 'OPCIONES' ? ['RISKY', 'OPCIONES'] : [tab];
+  let r;
+  for(const n of nombres){ r = await fetch(u + n, {signal: AbortSignal.timeout(20000)}); if(r.ok) break; }
+  return r;
+}
 async function cargarMiCartera(forzar){
   if(mcCargando) return;
   cargarFng();
@@ -2107,7 +2117,7 @@ async function cargarMiCartera(forzar){
   cargarMercadoMC();
   try{
     const res = await Promise.all(MC_TABS.map(tab =>
-      fetch(workerUrl.replace(/\/+$/, '') + '/sheet?tab=' + tab, {signal: AbortSignal.timeout(20000)})
+      pedirHoja(tab)
         .then(r => { if(!r.ok) throw new Error(tab + ' ' + r.status); return r.text(); }).then(txt => ({tab, txt}))));
     mcPos = []; mcTot = {};
     for(const {tab, txt} of res){ mcRaw[tab] = txt; const p = mcPestana(txt, tab); mcPos.push(...p.pos); mcTot[tab] = {...(p.tot || {}), cash:p.cash, cashAmt:p.cashAmt}; }
@@ -2319,7 +2329,7 @@ async function cargarCart(forzar, tabPedida){
   if(!workerUrl){ cdError[tab] = 'SIN_WORKER'; pintarCart(); return; }
   cdCargando[tab] = true; cdError[tab] = ''; pintarCart();
   try{
-    const r = await fetch(workerUrl.replace(/\/+$/, '') + '/sheet?tab=' + tab, {signal: AbortSignal.timeout(20000)});
+    const r = await pedirHoja(tab);
     if(!r.ok) throw new Error('el worker respondió ' + r.status);
     const d = cdParse(await r.text());
     if(!d.filas.length) throw new Error('la pestaña ' + tab + ' no trae posiciones');
@@ -2388,7 +2398,7 @@ function micParsePyg(txt){
   const out = {};
   for(let i = cab + 1; i < Math.min(rows.length, cab + 12); i++){
     const et = rows[i].map(c => c.replace(/\*/g, '').trim().toUpperCase()).find(c => c) || '';
-    const k = et === 'PYG REALIZADAS' ? 'ALL' : MIC_TABS.includes(et) ? et : null;
+    const k = et === 'PYG REALIZADAS' ? 'ALL' : et === 'RISKY' ? 'OPCIONES' : MIC_TABS.includes(et) ? et : null;
     if(k && !out[k]) out[k] = {meses: MES.map((_, j) => mcDinero(rows[i][c0 + j])), total: ct >= 0 ? mcDinero(rows[i][ct]) : null};
   }
   return out;
@@ -2824,7 +2834,8 @@ const SEM_INFO = {
   rot: 'Si el dinero huye a los defensivos (consumo básico, salud, eléctricas), el mercado se está protegiendo por miedo. Se mira qué sectores lideran la semana: si lideran los cíclicos (tecnología, materiales, comunicaciones) no hay huida. Unos días de rebalanceo no preocupan; el rojo son varias semanas seguidas con los defensivos delante.',
   ben: 'El crecimiento de beneficios del S&P 500 en el trimestre, del informe semanal Earnings Insight de FactSet, y si son más las empresas que mejoran sus previsiones que las que las empeoran. Mientras los beneficios crezcan, los tipos altos no provocan una catástrofe; el problema llegaría con beneficios cayendo y tipos arriba.',
   ism: 'La actividad: ISM de manufacturas y de servicios de EE. UU. Por encima de 50 es expansión; solo se pone en rojo si caen por debajo de 50. Cerca de 56 empieza a estar recalentada y empuja los precios. Sale a primeros de cada mes.',
-  emp: 'El empleo: las peticiones semanales de subsidio por desempleo (jueves) y, una vez al mes, las nóminas (NFP, viernes). Mientras las peticiones sigan en mínimos no hay tensión en el mercado laboral; si suben con fuerza, la economía empieza a frenar.',
+  emp: 'El empleo: las peticiones semanales de subsidio por desempleo (jueves) y, una vez al mes, las nóminas (NFP, viernes). Mientras las peticiones sigan en mínimos no hay tensión en el mercado laboral; si suben con fuerza, la economía empieza a frenar. Se suma la regla de Sahm (FRED, en tiempo real): la media de 3 meses del paro frente a su mínimo de los 12 meses anteriores; desde 0,50 puntos ha coincidido siempre con el inicio de una recesión. Ámbar desde 0,30, rojo desde 0,50.',
+  curva: 'La curva de tipos: el bono a 10 años menos el de 2 años (y, de apoyo, menos la letra a 3 meses), de FRED. Invertida (negativa) avisa de recesión, pero el momento peligroso suele ser la desinversión: cuando vuelve a positivo tras haber estado invertida, porque la Fed ya está bajando tipos por debilidad. Ámbar si está invertida; rojo si ha vuelto a positivo y estuvo invertida en los últimos 18 meses; verde si lleva más tiempo normal. No entra en el recuento de las nueve luces.',
   cli: 'El indicador adelantado de la OCDE para el G7: anticipa el ciclo económico unos 6-9 meses. Se mira la tendencia: subiendo, la economía sigue empujando. No entra en el recuento de las nueve luces.',
   tec: 'La estructura del S&P 500 por bloques: el bloque que proyecta a nuevos máximos y el anterior. Solo hay giro técnico cuando el bloque actual cruza por debajo del anterior y aparece un tercero a la baja. No entra en el recuento de las nueve luces.'
 };
@@ -2847,12 +2858,19 @@ async function semOcde(){
   const {cab, filas} = await semCsv('/oecd'); const it = cab.indexOf('TIME_PERIOD'), iv = cab.indexOf('OBS_VALUE');
   return filas.map(f => [f[it], parseFloat(f[iv])]).filter(x => isFinite(x[1])).sort((a, b) => a[0].localeCompare(b[0]));
 }
+/* Series de FRED por el worker momentum (/fred/SERIE) */
+async function semFred(id, anios){
+  const d = new Date(); d.setFullYear(d.getFullYear() - anios);
+  const j = await api('/fred/' + id + '?desde=' + d.toISOString().slice(0, 10));
+  return (j && j.obs) || [];
+}
 async function cargarSemaforo(forzar){
   if(semCargando) return; if(semDatos && !forzar && Date.now() - semTs < 36e5){ pintarSemaforo(); return; }
   semCargando = true; pintarSemaforo();
   const d = {}, ok = (k, p) => p.then(v => { d[k] = v; }).catch(() => { d[k] = null; });
   await Promise.all([
     ok('cli', semOcde()), ok('move', semYahoo('^MOVE', '3mo')), ok('tnx', semYahoo('^TNX', '3mo')), ok('bkx', semYahoo('^BKX', '2y')),
+    ok('curva', semFred('T10Y2Y', 3)), ok('curva3m', semFred('T10Y3M', 1)), ok('sahm', semFred('SAHMREALTIME', 2)),
     ok('sect', Promise.all(Object.keys(SECT_ES).map(s => semYahoo(s, '3mo').then(v => [s, v]))))]);
   semDatos = d; semTs = Date.now(); semCargando = false; pintarSemaforo();
 }
@@ -2909,11 +2927,26 @@ function semLuces(){
       links:[['Manuf.', 'https://tradingeconomics.com/united-states/business-confidence'], ['Serv.', 'https://tradingeconomics.com/united-states/non-manufacturing-pmi']]}); })();
   // 9 Empleo (manual: peticiones semanales y NFP)
   (() => { const m = M.emp || {}, x = m.cl, nfp = m.nfp;
-    const c = x == null ? null : (x > 300 || (nfp != null && nfp < 0)) ? 'r' : (x > 250 || (nfp != null && nfp < 50)) ? 'a' : 'v';
-    L.push({id:'emp', n:'Empleo', c, val: c == null ? '—' : c === 'v' ? 'Sin tensión' : c === 'a' ? 'Tensión' : 'Alarma', campos:[['cl','Peticiones (miles)'],['nfp','NFP (miles)']], ts:m.ts,
-      txt: 'Peticiones semanales de desempleo' + (x != null ? ': ' + Math.round(x) + 'k' : '') + (nfp != null ? ` · NFP ${nfp > 0 ? '+' : ''}${Math.round(nfp)}k` : ''),
-      links:[['Peticiones', 'https://tradingeconomics.com/united-states/jobless-claims'], ['NFP', 'https://tradingeconomics.com/united-states/non-farm-payrolls']]}); })();
-  // Fuera del recuento: OCDE y técnico
+    const cm = x == null ? null : (x > 300 || (nfp != null && nfp < 0)) ? 'r' : (x > 250 || (nfp != null && nfp < 50)) ? 'a' : 'v';
+    const sa = d.sahm && d.sahm.length ? d.sahm[d.sahm.length-1] : null;
+    const cs = sa == null ? null : sa[1] >= 0.5 ? 'r' : sa[1] >= 0.3 ? 'a' : 'v';
+    const peor = ['r','a','v'].find(k => k === cm || k === cs) || null;
+    const fs = sa ? MES_ES[+sa[0].slice(5, 7) - 1] : '';
+    L.push({id:'emp', n:'Empleo', c: peor, val: peor == null ? '—' : peor === 'v' ? 'Sin tensión' : peor === 'a' ? 'Tensión' : 'Alarma', campos:[['cl','Peticiones (miles)'],['nfp','NFP (miles)']], ts:m.ts,
+      txt: 'Peticiones semanales de desempleo' + (x != null ? ': ' + Math.round(x) + 'k' : '') + (nfp != null ? ` · NFP ${nfp > 0 ? '+' : ''}${Math.round(nfp)}k` : '') +
+        (sa ? ` · Sahm ${nf(sa[1])} (${fs}), recesión desde 0,50` : ''),
+      links:[['Peticiones', 'https://tradingeconomics.com/united-states/jobless-claims'], ['NFP', 'https://tradingeconomics.com/united-states/non-farm-payrolls'], ['Sahm', 'https://fred.stlouisfed.org/series/SAHMREALTIME']]}); })();
+  // Fuera del recuento: curva de tipos, OCDE y técnico
+  (() => { const v = d.curva; let c = null, val = '—', txt = 'Bono a 10 años menos el de 2 años';
+    if(v && v.length){ const [fx, x] = v[v.length-1];
+      const lim = new Date(fx); lim.setMonth(lim.getMonth() - 18); const limS = lim.toISOString().slice(0, 10);
+      const inv = v.filter(o => o[0] >= limS && o[1] < 0), ult = inv.length ? inv[inv.length-1][0] : null;
+      c = x < 0 ? 'a' : ult ? 'r' : 'v';
+      val = (x > 0 ? '+' : '') + nf(x) + ' pts';
+      const t3 = d.curva3m && d.curva3m.length ? d.curva3m[d.curva3m.length-1][1] : null;
+      txt = (x < 0 ? 'Invertida' : ult ? `Desinvertida: estuvo invertida hasta ${MES_ES[+ult.slice(5, 7) - 1]} de ${ult.slice(0, 4)}` : 'Normal, sin inversión en 18 meses') +
+        (t3 != null ? ` · 10 años menos 3 meses ${t3 > 0 ? '+' : ''}${nf(t3)}` : ''); }
+    L.push({id:'curva', n:'Curva de tipos', extra:true, c, val, txt, links:[['10a-2a', 'https://fred.stlouisfed.org/series/T10Y2Y'], ['10a-3m', 'https://fred.stlouisfed.org/series/T10Y3M']]}); })();
   (() => { const v = d.cli; let c = null, val = '—', txt = 'Indicador adelantado G7';
     if(v && v.length > 3){ const x = v[v.length-1][1], b = v[v.length-4][1]; c = x >= b ? 'v' : x >= 100 ? 'a' : 'r'; val = nf(x);
       txt = `Indicador adelantado G7 (${v[v.length-1][0]}), ${x >= b ? 'sube' : 'baja'} en 3 meses`; }
@@ -2950,7 +2983,7 @@ function pintarSemaforo(){
       <h1 class="sem-h1 c-${est[0]}">${est[1]}: ${rojas} de 9.${sub ? ' <span>' + sub + '</span>' : ''}</h1></div>
       <button class="btn-mini mc-ref" data-sem-ref="1">${semCargando ? '<span class="spin"></span>' : 'Actualizar'}</button></div>
     <div class="sem-grid">${base.map(tarjeta).join('')}</div>
-    <div class="sem-fuentes">Fuentes: FRED (high yield), TradingView (MOVE, bono, KBW, amplitud), Finviz, FactSet, ISM, Departamento de Trabajo de EE. UU.${datosAl ? ' · datos manuales desde el ' + datosAl : ''}</div>
+    <div class="sem-fuentes">Fuentes: FRED (high yield, curva de tipos, regla de Sahm), TradingView (MOVE, bono, KBW, amplitud), Finviz, FactSet, ISM, Departamento de Trabajo de EE. UU.${datosAl ? ' · datos manuales desde el ' + datosAl : ''}</div>
     <div class="sem-kick" style="margin-top:22px">FUERA DEL RECUENTO</div>
     <div class="sem-grid sem-extra">${L.filter(l => l.extra).map(tarjeta).join('')}</div>`;
 }
