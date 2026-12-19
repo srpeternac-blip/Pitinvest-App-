@@ -1135,6 +1135,30 @@ function parseGanancias(rows){
   }
   return m;
 }
+/* Desde dic-2026 «cartera para ia» deja de usarse: qué es suyo y la ganancia
+   salen del SWING 2027, de las mismas pestañas que Core, Swing y Risky (CORE,
+   SWING y RISKY, que en la app se llama OPCIONES). Solo el %: el importe de
+   cada fila no dice en qué divisa va. */
+function carteraDesdeSwing(repintar = true){
+  if(MIC_TABS.some(t => !cdDatos[t])) return;
+  const nueva = [], vistos = new Set(), pct = new Map();
+  MIC_TABS.forEach(t => { const d = cdDatos[t], cT = d.cols.indexOf('TICKER'), cN = d.cols.indexOf('NOMBRE');
+    let cP = -1, n = 0; d.cols.forEach((h, c) => { if(h === '%' && n++ === 1) cP = c; });
+    d.filas.forEach(r => { const tk = limpiaTicker(r[cT]); if(!tk) return;
+      if(cP >= 0 && has(r[cP]) && !pct.has(tk)) pct.set(tk, r[cP]);
+      if(vistos.has(tk)) return; vistos.add(tk);
+      nueva.push({TICKER: tk, GF: String(r[cT]).trim(), NOMBRE: cN >= 0 ? r[cN] : '', CUENTA: t}); }); });
+  const antes = new Set(cartera.map(c => c.TICKER));
+  cartera = nueva;
+  fichas = fichas.map(f => { const k = String(f.TICKER || '').toUpperCase();
+    const o = {...f, PL_PCT: pct.get(k) || ''}; delete o.PL_IMP; return o; });
+  if(!repintar) return;
+  pintarLista(); pintarCalendario();
+  if(vista === 'fichas' && sel) abrir(sel, true);
+  // Si entra en cartera algo que no tiene ficha, se buscan también sus resultados
+  if(nueva.some(c => !antes.has(c.TICKER) && !fichaDe(c.TICKER) && !misFechas[c.TICKER])){
+    try{ localStorage.removeItem(LS_MIAS); }catch(e){} cargarResultadosMios(); }
+}
 function aplicaGanancias(fs, g){
   if(!g.size) return fs;
   return fs.map(f => {
@@ -1203,7 +1227,7 @@ async function pedirCartera(){
    Mientras eso no se resuelva leyendo el SWING directamente, la app pide varias
    veces, junta lo bueno de cada descarga y conserva los últimos valores buenos
    en vez de dejar el hueco en blanco. El resto de la ficha es texto y no falla. */
-const VIVAS = ['PRECIO','PL_PCT','PL_IMP'];
+const VIVAS = ['PRECIO'];   // la ganancia ya no se arrastra: sale del SWING 2027 en cada carga
 const hayAlguno = (fs, c) => fs.some(f => has(f[c]));
 /* Solo el precio sale del archivo de fichas, así que es lo único por lo que
    merece la pena insistir. La ganancia viene del archivo «cartera para ia». */
@@ -1284,7 +1308,7 @@ async function cargar(){
   try{
     const [f, h, m, p, ca, se] = await Promise.all([
       pedirFichas(), pedirSuave('HISTORIAL'), pedirSuave('MACRO'),
-      pedirSuave('PENDIENTES'), pedirCartera(), pedirSuave('SECTORES')
+      pedirSuave('PENDIENTES'), Promise.resolve(''), pedirSuave('SECTORES')
     ]);
     vivosConservados = false;
     fichas = conservaVivos(f, previas, true);   // esto sí es dato de antes
@@ -1292,10 +1316,7 @@ async function cargar(){
     historial = aObjetos(parseCSV(h), ['FECHA','TICKER','AGENTE','NOTA']).filter(x => has(x.NOTA));
     macroSheet = aObjetos(parseCSV(m), ['FECHA','HORA','EVENTO','IMPORTANCIA','NOTA']).filter(x => has(x.EVENTO));
     pendientes = aObjetos(parseCSV(p), ['FECHA_LIMITE','ASUNTO','DETALLE','ESTADO','CREADO']).filter(x => has(x.ASUNTO));
-    const filasCartera = parseCSV(ca);
-    cartera = parseCartera(filasCartera);
-    fichas = aplicaGanancias(fichas, parseGanancias(filasCartera));
-    if(hayAlguno(fichas, 'PL_PCT')) vivosConservados = false;
+    carteraDesdeSwing(false);
     sectores = aObjetos(parseCSV(se), ['SECTOR_YAHOO','NOMBRE_ES','PER','EV_EBITDA','P_FCF','FUENTE','ACTUALIZADO']).filter(x => has(x.SECTOR_YAHOO));
     try{ localStorage.setItem(LS, JSON.stringify({ts:Date.now(), fichas, historial, macroSheet, pendientes, cartera, sectores})); }catch(e){}
     pintarTodo(new Date());
@@ -1303,7 +1324,7 @@ async function cargar(){
     const cache = cacheado;
     if(cache && cache.fichas && cache.fichas.length){
       fichas = cache.fichas; historial = cache.historial || []; macroSheet = cache.macroSheet || [];
-      pendientes = cache.pendientes || []; cartera = cache.cartera || []; sectores = cache.sectores || [];
+      pendientes = cache.pendientes || []; sectores = cache.sectores || []; carteraDesdeSwing(false);
       pintarTodo(new Date(cache.ts), true);
     }else{
       $('#list').innerHTML = '';
@@ -1312,6 +1333,7 @@ async function cargar(){
       hs.innerHTML = '<b>error</b>sin datos';
     }
   }
+  if(workerUrl) MIC_TABS.forEach(t => cargarCart(false, t));
   cargarSemana(0);
   cargarMacroSemana(0);
   cargarResultadosMios();
@@ -2337,6 +2359,7 @@ async function cargarCart(forzar, tabPedida){
     cdDatos[tab] = d;
   }catch(e){ cdError[tab] = e.message; }
   cdCargando[tab] = false; pintarCart(); if(vista === 'mic') pintarMic();
+  carteraDesdeSwing();
 }
 /* —— Ancho de columnas a mano ——
    Se arrastra el borde derecho de cada título. Queda guardado en el navegador
@@ -3528,7 +3551,7 @@ function abrir(tk, mantenerScroll){
   /* El importe viene de la columna P&L del SWING 2026, que está en dólares
      aunque la acción cotice en otra divisa. Se etiqueta como lo que es. */
   const pl = plPct == null ? '' : `<span class="pl ${plPct >= 0 ? 'pos' : 'neg'}"
-      title="Ganancia según el SWING 2026, en dólares">${pctSig(plPct)}${
+      title="Ganancia según el SWING 2027 (con dividendos)">${pctSig(plPct)}${
       plImp != null ? ` <em>(${plImp > 0 ? '+' : ''}${fmtNum(plImp, 0)} $)</em>` : ''}</span>`;
 
   const fila = (lab, cuerpo) => `<div class="fr"><div class="fr-lab">${esc(lab)}</div><div class="fr-val">${cuerpo}</div></div>`;
