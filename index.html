@@ -621,6 +621,9 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .fr{display:grid;grid-template-columns:132px minmax(0,1fr);gap:18px;padding:15px 0;border-bottom:1px solid var(--borde2)}
 .fr:last-of-type{border-bottom:0}
 .fr-lab{font-family:var(--disp);font-size:16px;font-weight:600;letter-spacing:.01em;color:var(--pos);padding-top:1px}
+.fr-tog{background:none;border:0;cursor:pointer;text-align:left;padding:1px 0 0;align-self:start}
+.fr-fl{display:inline-block;transition:transform .15s;color:var(--tenue)} .fr-tog.on .fr-fl{transform:rotate(90deg)}
+.fr-pleg .fr-val[hidden]{display:none}
 .fr-val{min-width:0}
 .fr-val .txt{font-size:14.5px}
 .sep{color:var(--tenue)}
@@ -3620,9 +3623,8 @@ function abrir(tk, mantenerScroll){
   const bloqueVal = () => {
     const sv = es27 && f.SEM.find(x => has(x.VALORACION));
     const v = sv ? String(sv.VALORACION).trim() : '', cls = VAL[v.toLowerCase()];
-    const ver = v ? `<span class="rver ${cls || ''}" style="margin-left:0">${esc(v)}</span> ${fechaTag(sv.FECHA)}`
-                  : `<span class="f27-cab" style="margin-left:0">sin valorar en el repaso</span>`;
-    return `<div class="resline">${ver}</div><div class="resline" id="val-auto"><span class="f27-cab" style="margin-left:0">calculando…</span></div>`;
+    const ver = v ? `<div class="resline"><span class="rver ${cls || ''}" style="margin-left:0">${esc(v)}</span> ${fechaTag(sv.FECHA)}</div>` : '';
+    return `${ver}<div class="resline" id="val-auto"><span class="f27-cab" style="margin-left:0">calculando…</span></div>`;
   };
   const bloqueRes27 = () => {
     if(!has(r0.VEREDICTO) && !has(r0.COMENTARIO)) return pend('registrar');
@@ -3638,18 +3640,18 @@ function abrir(tk, mantenerScroll){
   const porque = has(f.POR_QUE_LA_TENGO) && !/^pendiente de decir\.?$/i.test(f.POR_QUE_LA_TENGO.trim())
     ? `<div class="txt">${has(f.BLOQUE_CORE) ? `<span class="pchip f27-bloque">${esc(f.BLOQUE_CORE)}</span> ` : ''}${esc(f.POR_QUE_LA_TENGO)}</div>`
     : pend(esWatch ? 'decir por qué la quieres' : 'decir por qué la tienes');
+  // Plegada: solo la etiqueta con su flecha; el contenido sale al pulsarla
+  const filaPleg = (lab, cuerpo) => `<div class="fr fr-pleg"><button class="fr-lab fr-tog" data-pleg="1">${esc(lab)} <span class="fr-fl">▸</span></button><div class="fr-val" hidden>${cuerpo}</div></div>`;
   const filas27 = [
-    fila('Descripción', texto(f.DESCRIPCION, 'describir')),
-    fila('Sector', sector ? `<div class="txt">${sector}</div>` : pend('clasificar')),
+    filaPleg('Descripción', texto(f.DESCRIPCION, 'describir')),
     esWatch ? fila('Cartera', has(f.CARTERA) ? `<div class="txt">${esc(f.CARTERA)}</div>` : pend('asignar')) : '',
-    fila(esWatch ? 'Por qué la quiero' : 'Por qué la tengo', porque),
+    filaPleg(esWatch ? 'Por qué la quiero' : 'Por qué la tengo', porque),
     esWatch ? fila('Entrada', bloqueEntrada(f)) : '',
     fila('Semana', bloqueSem),
     fila('Valoración', bloqueVal()),
     fila('Resultados', bloqueRes27()),
     fila('Próximos', bloqueProx +
-      (has(f.QUE_VIGILAR) ? `<div class="vigilar"><b>Qué vigilar</b>${esc(f.QUE_VIGILAR)}</div>` : '')),
-    fila('Rompe la tesis', texto(f.ROMPE_TESIS, 'decir'))
+      (has(f.QUE_VIGILAR) ? `<div class="vigilar"><b>Qué vigilar</b>${esc(f.QUE_VIGILAR)}</div>` : ''))
   ].join('');
   const filasGen = es27 ? filas27 : [
     fila('Descripción', texto(f.DESCRIPCION, 'describir')),
@@ -3721,7 +3723,7 @@ async function valAuto(tk, sym){
   if(d.err){ el.innerHTML = '<span class="f27-cab" style="margin-left:0">múltiplos no disponibles (sin conexión con el worker)</span>'; return; }
   const n = (x) => x === 'ns' ? 'n/s' : x == null || !isFinite(x) ? '—' : fmtNum(x, 1);
   el.innerHTML = [`<b>PER fwd</b> ${n(d.per)}`, `<b>EV/EBITDA</b> ${n(d.ev)}`, `<b>P/FCF</b> ${n(d.pfcf)}`]
-    .join(' <span class="gion">—</span> ') + `<span class="f27-cab">auto · Yahoo</span>`;
+    .join(' <span class="gion">—</span> ');
 }
 
 /* ═══════════ VALORACIÓN ═══════════ */
@@ -4266,6 +4268,10 @@ $('#fEstado').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; $('#clr').hidden = !query; pintarLista(); });
 $('#clr').addEventListener('click', () => { query=''; $('#q').value=''; $('#clr').hidden=true; pintarLista(); $('#q').focus(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pleg]'); if(!b) return;
+  const v = b.nextElementSibling; v.hidden = !v.hidden; b.classList.toggle('on', !v.hidden);
+});
 /* Pinchar una empresa en Mi Cartera, Core, Swing o Risky abre su ficha; si no
    tiene ficha, su análisis fundamental. */
 function irFichaDe(tk){ const f = cdFicha(tk); if(f) irAFicha(f.TICKER); else analizar(String(tk).split(':').pop()); }
