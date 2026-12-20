@@ -624,6 +624,11 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .fr-tog{background:none;border:0;cursor:pointer;text-align:left;padding:1px 0 0;align-self:start}
 .fr-fl{display:inline-block;transition:transform .15s;color:var(--tenue)} .fr-tog.on .fr-fl{transform:rotate(90deg)}
 .fr-pleg .fr-val[hidden]{display:none}
+.et-tog{font-family:var(--mono);font-size:12px;color:var(--tenue);margin-top:6px} .et-tog + div{margin-top:8px}
+.rver.et-ok{color:var(--tinta)} .rver.et-amp{color:#6fb4ff;border-color:rgba(111,180,255,.5);background:rgba(111,180,255,.1)}
+.rver.et-par{color:var(--verde);border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.1)}
+.rver.et-sal{color:var(--pos);border-color:rgba(247,184,60,.5);background:rgba(247,184,60,.1)}
+.rver.et-rev{color:var(--alarma);border-color:rgba(255,95,77,.5);background:rgba(255,95,77,.1)}
 .fr-val{min-width:0}
 .fr-val .txt{font-size:14.5px}
 .sep{color:var(--tenue)}
@@ -1259,7 +1264,7 @@ function conservaVivos(nuevas, viejas, marcarComoViejo){
 const COLS_EMP = ['TICKER','NOMBRE','SIMBOLO_GF','ESTADO','CARTERA','BLOQUE_CORE','POR_QUE_LA_TENGO',
   'ROMPE_TESIS','SECTOR','SUBSECTOR','DESCRIPCION','PROX_RESULTADOS','PRECIO'];
 const COLS_SEM = ['FECHA','TICKER','NOMBRE','COMENTARIO','ENTRADA','NUEVA_ENTRADA','PARCIAL','SALIDA',
-  'ZONA_INTERES','VALORACION','AUTOR'];
+  'ZONA_INTERES','VALORACION','AUTOR','ESTADO_TESIS'];
 const COLS_RES = ['FECHA','TICKER','NOMBRE','TRIMESTRE','VEREDICTO','COMENTARIO','QUE_VIGILAR','AUTOR'];
 function porTicker(filas){
   const m = new Map();
@@ -3640,6 +3645,16 @@ function abrir(tk, mantenerScroll){
   const porque = has(f.POR_QUE_LA_TENGO) && !/^pendiente de decir\.?$/i.test(f.POR_QUE_LA_TENGO.trim())
     ? `<div class="txt">${has(f.BLOQUE_CORE) ? `<span class="pchip f27-bloque">${esc(f.BLOQUE_CORE)}</span> ` : ''}${esc(f.POR_QUE_LA_TENGO)}</div>`
     : pend(esWatch ? 'decir por qué la quieres' : 'decir por qué la tienes');
+  /* Estado de la tesis: dos o tres palabras del último repaso (SEMANAL,
+     ESTADO_TESIS) y, plegado debajo, el comentario de la semana con sus zonas. */
+  const EST_TESIS = [[/sin cambios|mantener/i, 'et-ok'], [/ampliar/i, 'et-amp'], [/parcial/i, 'et-par'],
+    [/salir/i, 'et-sal'], [/revisar/i, 'et-rev']];
+  const bloqueEstado = () => {
+    const se = es27 && f.SEM.find(x => has(x.ESTADO_TESIS)), t = se ? String(se.ESTADO_TESIS).trim() : '';
+    const cls = t ? ((EST_TESIS.find(([re]) => re.test(t)) || [])[1] || '') : '';
+    return (t ? `<div class="resline"><span class="rver et ${cls}" style="margin-left:0">${esc(t)}</span></div>` : '') +
+      `<button class="et-tog fr-tog" data-pleg="1"><span class="fr-fl">▸</span> Último repaso</button><div hidden>${bloqueSem}</div>`;
+  };
   // Plegada: solo la etiqueta con su flecha; el contenido sale al pulsarla
   const filaPleg = (lab, cuerpo) => `<div class="fr fr-pleg"><button class="fr-lab fr-tog" data-pleg="1">${esc(lab)} <span class="fr-fl">▸</span></button><div class="fr-val" hidden>${cuerpo}</div></div>`;
   const filas27 = [
@@ -3647,7 +3662,7 @@ function abrir(tk, mantenerScroll){
     esWatch ? fila('Cartera', has(f.CARTERA) ? `<div class="txt">${esc(f.CARTERA)}</div>` : pend('asignar')) : '',
     filaPleg(esWatch ? 'Por qué la quiero' : 'Por qué la tengo', porque),
     esWatch ? fila('Entrada', bloqueEntrada(f)) : '',
-    fila('Semana', bloqueSem),
+    fila('Estado de la tesis', bloqueEstado()),
     fila('Valoración', bloqueVal()),
     fila('Resultados', bloqueRes27()),
     fila('Próximos', bloqueProx +
