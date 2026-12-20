@@ -644,7 +644,7 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .pnivel{font-family:var(--mono);font-size:13px;color:var(--media);margin-left:9px}
 /* Los niveles de entrada y salida, debajo del plan de acción */
 .niveles{display:flex;flex-direction:column;gap:6px;margin-top:9px}
-.et-zonas{margin-top:14px;padding-top:10px;border-top:1px dashed var(--borde2)} .et-zonas .niveles{margin-top:6px}
+.et-zonas{padding:12px 0 15px 22px;border-bottom:1px solid var(--borde2)} .fr:has(+ .et-zonas){border-bottom:0;padding-bottom:4px} .et-zonas .niveles{margin-top:6px}
 .et-zt{font-family:var(--disp);font-size:14px;font-weight:600;color:var(--pos)}
 .nchip{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--media);
   border:1px solid var(--borde);border-radius:7px;padding:4px 10px;background:var(--panel)}
@@ -2570,6 +2570,7 @@ function pintarCart(){
       if(k === 'TICKER') return `<td class="l tk" data-fk="${esc(tk)}">${instr(tk, r)}</td>`;
       if(k === 'NOMBRE') return `<td class="l nm" data-fk="${esc(tk)}" title="${esc(v)}">${esc(v.toUpperCase())}</td>`;
       if(k === 'DIV') return `<td>${cdNum(v) ? esc(v) : ''}</td>`;
+      if(k === 'PESO' && cdNum(v) != null) return `<td>${Math.round(cdNum(v))}%</td>`;   // peso sin decimales (20-dic)
       return `<td class="${al} ${k === 'SECTOR' ? 'sc' : ''} ${conSigno.has(k) ? cdSigno(v) : ''}">${esc(v)}</td>`; }).join('');
     const rBtn = f ? `<button class="cd-r ${rCls}" data-cd-r="${esc(clave)}" title="Últimos resultados">R</button>` : '<span class="cd-r" title="Sin ficha">R</span>';
     const rCel = `<td class="l cd-res">${rBtn}${fp ? `<span class="cd-fecha" title="Próximos resultados: ${esc(fp.full)}">${esc(fp.txt)}</span>` : ''}</td>`;
@@ -3656,8 +3657,7 @@ function abrir(tk, mantenerScroll){
     const se = es27 && f.SEM.find(x => has(x.ESTADO_TESIS)), t = se ? String(se.ESTADO_TESIS).trim() : '';
     const cls = t ? ((EST_TESIS.find(([re]) => re.test(t)) || [])[1] || '') : '';
     // La frase del estado es el botón: al pulsarla se abre lo que dijo en el repaso
-    return `<button class="et-tog fr-tog" data-pleg="1"><span class="rver et ${t ? cls : 'et-nd'}" style="margin-left:0">${esc(t || 'Sin estado')}</span> <span class="fr-fl">▸</span></button><div hidden>${bloqueSem}</div>` +
-      (niv27 ? `<div class="et-zonas"><div class="et-zt">Zonas</div>${niv27}</div>` : '');
+    return `<button class="et-tog fr-tog" data-pleg="1"><span class="rver et ${t ? cls : 'et-nd'}" style="margin-left:0">${esc(t || 'Sin estado')}</span> <span class="fr-fl">▸</span></button><div hidden>${bloqueSem}</div>`;
   };
   // Plegada: solo la etiqueta con su flecha; el contenido sale al pulsarla
   const filaPleg = (lab, cuerpo) => `<div class="fr fr-pleg"><button class="fr-lab fr-tog" data-pleg="1">${esc(lab)} <span class="fr-fl">▸</span></button><div class="fr-val" hidden>${cuerpo}</div></div>`;
@@ -3667,6 +3667,8 @@ function abrir(tk, mantenerScroll){
     filaPleg(esWatch ? 'Por qué la quiero' : 'Por qué la tengo', porque),
     esWatch ? fila('Entrada', bloqueEntrada(f)) : '',
     fila('Estado de la tesis', bloqueEstado()),
+    // Zonas: bajo el título de Estado de la tesis, con sangría, a la vista
+    niv27 ? `<div class="et-zonas"><div class="et-zt">Zonas</div>${niv27}</div>` : '',
     fila('Valoración', bloqueVal()),
     fila('Resultados', bloqueRes27()),
     fila('Próximos', bloqueProx +
