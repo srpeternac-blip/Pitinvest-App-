@@ -644,6 +644,8 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .pnivel{font-family:var(--mono);font-size:13px;color:var(--media);margin-left:9px}
 /* Los niveles de entrada y salida, debajo del plan de acción */
 .niveles{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.et-zonas{margin-top:14px;padding-top:10px;border-top:1px dashed var(--borde2)} .et-zonas .niveles{margin-top:6px}
+.et-zt{font-family:var(--disp);font-size:14px;font-weight:600;color:var(--pos)}
 .nchip{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--media);
   border:1px solid var(--borde);border-radius:7px;padding:4px 10px;background:var(--panel)}
 .nchip b{font-family:var(--sans);font-size:9.5px;font-weight:700;letter-spacing:.13em;
@@ -3639,9 +3641,10 @@ function abrir(tk, mantenerScroll){
   };
   // En watchlist la entrada ya tiene su fila: aquí no se repite
   const niv27 = nivelesPlan(esWatch ? {...f, ENTRADA_1: '', ENTRADA_2: ''} : f);
+  // El comentario va plegado; las zonas, a la vista debajo del estado (20-dic)
   const bloqueSem = has(s0.COMENTARIO)
-    ? `<div class="txt">${fechaTag(s0.FECHA)}${esc(s0.COMENTARIO)}</div>` + niv27
-    : (niv27 || pend('comentar esta semana'));
+    ? `<div class="txt">${fechaTag(s0.FECHA)}${esc(s0.COMENTARIO)}</div>`
+    : pend('comentar esta semana');
   const porque = has(f.POR_QUE_LA_TENGO) && !/^pendiente de decir\.?$/i.test(f.POR_QUE_LA_TENGO.trim())
     ? `<div class="txt">${has(f.BLOQUE_CORE) ? `<span class="pchip f27-bloque">${esc(f.BLOQUE_CORE)}</span> ` : ''}${esc(f.POR_QUE_LA_TENGO)}</div>`
     : pend(esWatch ? 'decir por qué la quieres' : 'decir por qué la tienes');
@@ -3653,7 +3656,8 @@ function abrir(tk, mantenerScroll){
     const se = es27 && f.SEM.find(x => has(x.ESTADO_TESIS)), t = se ? String(se.ESTADO_TESIS).trim() : '';
     const cls = t ? ((EST_TESIS.find(([re]) => re.test(t)) || [])[1] || '') : '';
     // La frase del estado es el botón: al pulsarla se abre lo que dijo en el repaso
-    return `<button class="et-tog fr-tog" data-pleg="1"><span class="rver et ${t ? cls : 'et-nd'}" style="margin-left:0">${esc(t || 'Sin estado')}</span> <span class="fr-fl">▸</span></button><div hidden>${bloqueSem}</div>`;
+    return `<button class="et-tog fr-tog" data-pleg="1"><span class="rver et ${t ? cls : 'et-nd'}" style="margin-left:0">${esc(t || 'Sin estado')}</span> <span class="fr-fl">▸</span></button><div hidden>${bloqueSem}</div>` +
+      (niv27 ? `<div class="et-zonas"><div class="et-zt">Zonas</div>${niv27}</div>` : '');
   };
   // Plegada: solo la etiqueta con su flecha; el contenido sale al pulsarla
   const filaPleg = (lab, cuerpo) => `<div class="fr fr-pleg"><button class="fr-lab fr-tog" data-pleg="1">${esc(lab)} <span class="fr-fl">▸</span></button><div class="fr-val" hidden>${cuerpo}</div></div>`;
