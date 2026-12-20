@@ -1280,7 +1280,7 @@ function fichas2027(tEmp, tSem, tRes){
   const res = porTicker(aObjetos(parseCSV(tRes), COLS_RES).filter(o => has(o.TICKER)));
   return emp.map(e => {
     const k = e.TICKER.toUpperCase(), ss = sem.get(k) || [], rr = res.get(k) || [];
-    const s0 = ss[0] || {}, r0 = rr[0] || {};
+    const s0 = ss.find(x => has(x.COMENTARIO)) || ss[0] || {}, r0 = rr[0] || {};   // una fila solo con estado o valoración no tapa el comentario
     return {...e, FORMATO: '2027', SEM: ss, RES: rr,
       ENTRADA_1: s0.ENTRADA || '', ENTRADA_2: s0.NUEVA_ENTRADA || '', PARCIAL: s0.PARCIAL || '',
       SALIDA: s0.SALIDA || '', ZONA_INTERES: s0.ZONA_INTERES || '', PLAN_ACCION: s0.COMENTARIO || '',
@@ -3550,7 +3550,7 @@ function abrir(tk, mantenerScroll){
   const plPct = fraccion(f.PL_PCT), plImp = num(f.PL_IMP);
   const hist = historial.filter(h => (h.TICKER || '').toUpperCase() === tk)
     .concat(f.FORMATO === '2027' ? [
-      ...f.SEM.slice(1).filter(x => has(x.COMENTARIO)).map(x => ({FECHA: x.FECHA, AGENTE: 'Semana', NOTA: x.COMENTARIO})),
+      ...f.SEM.filter(x => has(x.COMENTARIO)).slice(1).map(x => ({FECHA: x.FECHA, AGENTE: 'Semana', NOTA: x.COMENTARIO})),
       ...f.RES.slice(1).map(x => ({FECHA: x.FECHA, AGENTE: 'Resultados' + (has(x.TRIMESTRE) ? ' ' + x.TRIMESTRE : ''),
         NOTA: [x.VEREDICTO, x.COMENTARIO].filter(has).join('. ')}))] : [])
     .sort((a,b) => String(b.FECHA).localeCompare(String(a.FECHA)));   // lo más reciente arriba
@@ -3618,7 +3618,7 @@ function abrir(tk, mantenerScroll){
       (has(f.QUE_VIGILAR) ? `<div class="vigilar"><b>Qué vigilar</b>${esc(f.QUE_VIGILAR)}</div>` : ''))
   ];
   const es27 = f.FORMATO === '2027';
-  const s0 = es27 && f.SEM[0] || {}, r0 = es27 && f.RES[0] || {};
+  const s0 = es27 && (f.SEM.find(x => has(x.COMENTARIO)) || f.SEM[0]) || {}, r0 = es27 && f.RES[0] || {};
   const fechaCorta = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? `${+m[3]}-${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]}` : String(d || ''); };
   const fechaTag = (d) => has(d) ? `<span class="f27-fecha">${esc(fechaCorta(d))}</span>` : '';
