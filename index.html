@@ -2548,12 +2548,12 @@ function pintarCart(){
   const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre)}<small>${peso ? 'PESO ' + esc(peso) + '% DE LA CARTERA' : ''}</small></div>
     ${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}</div>`;
   /* Columnas como IB, en su orden: Ticker · % cartera · Nombre · % día · PyG día · Coste · Valor · PyG · % · Sector · DIV · Resultados · I.
-     Fuera precio medio, posición y divisa. Se buscan por su título en el Sheet: las primeras «%» y «PyG» son las del día. */
+     Fuera posición y divisa; el precio medio va antes de sector (20-dic). Se buscan por su título en el Sheet: las primeras «%» y «PyG» son las del día. */
   const pos = (h, n) => { let k = -1; for(let c = 0; c < d.cols.length; c++) if(d.cols[c] === h && --n < 0){ k = c; break; } return k; };
   const C = {TICKER:pos('TICKER',0), PESO:pos('PESO',0), NOMBRE:pos('NOMBRE',0), CONTRATO:pos('CONTRATO',0), PCTD:pos('%',0), PYGD:pos('PYG',0),
-    COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
+    COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), PMEDIO:pos('P. MEDIO',0), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
   const COLS = [['TICKER','TICKER','l'],['PESO','PESO',''],['NOMBRE','NOMBRE','l'],['PCTD','% DÍA',''],['PYGD','PYG DÍA',''],['COSTE','COSTE',''],
-    ['VALOR','VALOR',''],['PYG','PYG',''],['PCT','% PYG',''],['SECTOR','SECTOR','l'],['DIV','DIV','']].filter(([k]) => C[k] >= 0);
+    ['VALOR','VALOR',''],['PYG','PYG',''],['PCT','% PYG',''],['PMEDIO','P. MEDIO',''],['SECTOR','SECTOR','l'],['DIV','DIV','']].filter(([k]) => C[k] >= 0);
   const conSigno = new Set(['PCTD','PYGD','PYG','PCT']);
   const cT = C.TICKER;
   const instr = (tk, r) => { const [bolsa, sym] = String(tk).includes(':') ? String(tk).split(':') : ['', tk];
