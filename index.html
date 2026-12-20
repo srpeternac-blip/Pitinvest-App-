@@ -621,10 +621,10 @@ a.mc-b,button.mc-b{opacity:1;font-weight:700;cursor:pointer}
 .fr{display:grid;grid-template-columns:132px minmax(0,1fr);gap:18px;padding:15px 0;border-bottom:1px solid var(--borde2)}
 .fr:last-of-type{border-bottom:0}
 .fr-lab{font-family:var(--disp);font-size:16px;font-weight:600;letter-spacing:.01em;color:var(--pos);padding-top:1px}
-.fr-tog{background:none;border:0;cursor:pointer;text-align:left;padding:1px 0 0;align-self:start}
+.fr-tog{background:none;border:0;cursor:pointer;text-align:left;padding:1px 0 0;align-self:start;white-space:nowrap}
 .fr-fl{display:inline-block;transition:transform .15s;color:var(--tenue)} .fr-tog.on .fr-fl{transform:rotate(90deg)}
 .fr-pleg .fr-val[hidden]{display:none}
-.et-tog{font-family:var(--mono);font-size:12px;color:var(--tenue);margin-top:6px} .et-tog + div{margin-top:8px}
+.et-tog{display:inline-flex;align-items:center;gap:8px} .et-tog + div{margin-top:10px} .rver.et-nd{color:var(--tenue);font-weight:600}
 .rver.et-ok{color:var(--tinta)} .rver.et-amp{color:#6fb4ff;border-color:rgba(111,180,255,.5);background:rgba(111,180,255,.1)}
 .rver.et-par{color:var(--verde);border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.1)}
 .rver.et-sal{color:var(--pos);border-color:rgba(247,184,60,.5);background:rgba(247,184,60,.1)}
@@ -3652,8 +3652,8 @@ function abrir(tk, mantenerScroll){
   const bloqueEstado = () => {
     const se = es27 && f.SEM.find(x => has(x.ESTADO_TESIS)), t = se ? String(se.ESTADO_TESIS).trim() : '';
     const cls = t ? ((EST_TESIS.find(([re]) => re.test(t)) || [])[1] || '') : '';
-    return (t ? `<div class="resline"><span class="rver et ${cls}" style="margin-left:0">${esc(t)}</span></div>` : '') +
-      `<button class="et-tog fr-tog" data-pleg="1"><span class="fr-fl">▸</span> Último repaso</button><div hidden>${bloqueSem}</div>`;
+    // La frase del estado es el botón: al pulsarla se abre lo que dijo en el repaso
+    return `<button class="et-tog fr-tog" data-pleg="1"><span class="rver et ${t ? cls : 'et-nd'}" style="margin-left:0">${esc(t || 'Sin estado')}</span> <span class="fr-fl">▸</span></button><div hidden>${bloqueSem}</div>`;
   };
   // Plegada: solo la etiqueta con su flecha; el contenido sale al pulsarla
   const filaPleg = (lab, cuerpo) => `<div class="fr fr-pleg"><button class="fr-lab fr-tog" data-pleg="1">${esc(lab)} <span class="fr-fl">▸</span></button><div class="fr-val" hidden>${cuerpo}</div></div>`;
