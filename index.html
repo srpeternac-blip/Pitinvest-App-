@@ -83,6 +83,9 @@ button.cd-r{cursor:pointer}
 .cd-sub{font-family:var(--disp);font-size:16px;font-weight:800;margin:22px 0 8px;letter-spacing:.02em}
 .cd-dist{padding:2px 7px;border-radius:6px} .cd-dist.d-zona{background:rgba(74,222,128,.18);color:#4ade80} .cd-dist.d-cerca{background:rgba(247,184,60,.18);color:#f7b83c} .cd-dist.d-lejos{color:#a9a7c4}
 .cd-alerta{margin-left:6px;color:#ff5f4d;font-weight:800}
+.cd-espera{margin-top:26px;padding:4px 14px 14px;border-radius:14px;background:rgba(111,180,255,.06);border:1px solid rgba(111,180,255,.18)} .cd-espera .cd-sub{margin:12px 0 10px;color:var(--watch)}
+.cd-espera .cd-tabla td.tk,.cd-espera .cd-tabla td.nm{background:transparent} .cd-tesis{max-width:320px;overflow:hidden;text-overflow:ellipsis;color:#b9bac2}
+.cd-lleg{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.05em;color:#a9a7c4;border:1px solid #3a3b42} .cd-lleg.ent{color:#4ade80;border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.1)} .cd-lleg.val{color:#f7b83c;border-color:rgba(247,184,60,.45);background:rgba(247,184,60,.1)}
 .cd-side{background:#1c1d21;border:1px solid #2e2f35;border-radius:14px;padding:14px;margin-bottom:14px}
 .cd-side h3{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#8a8aa0;font-weight:600;margin-bottom:10px}
 .cd-ev{display:grid;grid-template-columns:54px 1fr;gap:2px 10px;padding:7px 0;border-bottom:1px solid #15151c;font-size:13px}
@@ -2374,6 +2377,7 @@ async function cargarCart(forzar, tabPedida){
   cdCargando[tab] = false; pintarCart(); if(vista === 'mic') pintarMic();
   carteraDesdeSwing();
   if(cdDatos[tab]) cdVivo(forzar);
+  cargarWatch(forzar);
 }
 /* —— Cifras vivas encima del Sheet (23-dic) ——
    El SWING 2027 no puede dar precio de opciones (GOOGLEFINANCE no las tiene): el valor de las
@@ -2698,6 +2702,45 @@ function cdTablaPos(fuentes, st, ak, sortAttr){
   }).join('');
   return `<div class="cd-scroll"><table class="cd-tabla" data-ak="${esc(ak)}"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" ${sortAttr}="${k}">${t}${cdFlecha(st, k)}</th>`).join('')}<th class="l">RESULTADOS</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
+/* —— Watchlist (pestaña WATCHLIST del SWING 2027) ——
+   TICKER · NOMBRE · ENTRADA · PRECIO · % RESTANTE · CARTERA · TESIS · LLEGADA · RPD */
+let cdWatch = null, cdWatchErr = '', cdWatchCargando = false;
+async function cargarWatch(forzar){
+  if(cdWatchCargando || (cdWatch && !forzar) || !workerUrl) return;
+  cdWatchCargando = true;
+  try{ const r = await pedirHoja('WATCHLIST'); if(!r.ok) throw new Error('el worker respondió ' + r.status);
+    const d = cdParse(await r.text()); if(!d.cols.length) throw new Error('la pestaña WATCHLIST no trae la cabecera');
+    cdWatch = d; cdWatchErr = ''; }catch(e){ cdWatchErr = e.message; }
+  cdWatchCargando = false; if(vista === 'cart') pintarCart();
+}
+function cdEspera(tab){
+  const tit = `<div class="cd-sub">En espera</div>`;
+  if(cdWatchErr && !cdWatch) return `<div class="cd-espera">${tit}<div class="err">No se pudo leer la pestaña WATCHLIST del SWING 2027: ${esc(cdWatchErr)}</div></div>`;
+  if(!cdWatch) return `<div class="cd-espera">${tit}<div class="vacio"><span class="spin"></span></div></div>`;
+  const d = cdWatch, c = (h) => cdCol(d.cols, h), K = {TICKER:c('TICKER'), NOMBRE:c('NOMBRE'), ENTRADA:c('ENTRADA'), PRECIO:c('PRECIO'), REST:c('% RESTANTE'),
+    CARTERA:c('CARTERA'), TESIS:c('TESIS'), LLEGADA:c('LLEGADA'), RPD:c('RPD')};
+  const v = (r, k) => K[k] >= 0 ? (r[K[k]] || '').trim() : '';
+  const nombreTab = (PORT_NOMBRE[tab] || tab).toUpperCase();
+  const destinos = (r) => v(r, 'CARTERA').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim()).filter(Boolean);
+  const filas = d.filas.filter(r => { const ds = destinos(r); return !ds.length || ds.includes(nombreTab) || ds.includes(tab); })
+    .map(r => ({r, rest: mcNum(v(r, 'REST'))}));
+  if(!filas.length) return `<div class="cd-espera">${tit}<div class="vacio" style="padding:10px 0">Ninguna empresa de la watchlist tiene esta cartera como destino.</div></div>`;
+  const COLS = [['TICKER','TICKER','l'],['NOMBRE','NOMBRE','l'],['ENTRADA','ENTRADA',''],['PRECIO','PRECIO',''],['REST','% RESTANTE',''],['RPD','RPD',''],['LLEGADA','LLEGADA','l'],['TESIS','TESIS','l']].filter(([k]) => K[k] >= 0);
+  const orden = cdSortE.col ? cdOrdenar(filas, x => v(x.r, cdSortE.col), cdSortE) : [...filas].sort((a, b) => (b.rest ?? -9) - (a.rest ?? -9));
+  const html = orden.map(({r, rest}) => {
+    const cls = rest == null ? '' : rest >= 0 ? 'd-zona' : -rest <= CERCA ? 'd-cerca' : 'd-lejos', alerta = rest != null && (rest >= 0 || -rest <= 0.03);
+    const tk = v(r, 'TICKER'), [bolsa, sym] = tk.includes(':') ? tk.split(':') : ['', tk], sinDest = !destinos(r).length;
+    const cel = COLS.map(([k, , al]) => { const x = v(r, k);
+      if(k === 'TICKER') return `<td class="l tk"><b>${esc(sym)}</b>${bolsa ? ` <small>${esc(bolsa.toUpperCase())}</small>` : ''}${sinDest ? ' <small title="Sin cartera de destino en la pestaña WATCHLIST">sin cartera</small>' : ''}</td>`;
+      if(k === 'NOMBRE') return `<td class="l nm" title="${esc(x)}">${esc(x.toUpperCase())}</td>`;
+      if(k === 'REST') return `<td>${x ? `<span class="cd-dist ${cls}">${esc(x)}</span>${alerta ? '<span class="cd-alerta" title="Cerca de la entrada">!</span>' : ''}` : ''}</td>`;
+      if(k === 'LLEGADA') return `<td class="l">${x ? `<span class="cd-lleg ${/entrar/i.test(x) ? 'ent' : /valorar/i.test(x) ? 'val' : ''}">${esc(x.toUpperCase())}</span>` : ''}</td>`;
+      if(k === 'TESIS') return `<td class="l cd-tesis" title="${esc(x)}">${esc(x)}</td>`;
+      return `<td class="${al}">${esc(x)}</td>`; }).join('');
+    return `<tr>${cel}</tr>`;
+  }).join('');
+  return `<div class="cd-espera">${tit}<div class="cd-scroll"><table class="cd-tabla" data-ak="espera27"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" data-cd-sorte="${k}">${t}${cdFlecha(cdSortE, k)}</th>`).join('')}</tr></thead><tbody>${html}</tbody></table></div></div>`;
+}
 function pintarCart(){
   const el = $('#cart'); if(!el || vista !== 'cart') return;
   const tab = cdTab, nombre = PORT_NOMBRE[tab] || tab, d = cdDatos[tab], err = cdError[tab];
@@ -2711,23 +2754,9 @@ function pintarCart(){
   const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre.toUpperCase())}</div>
     ${peso ? k('Peso', peso + '%') : ''}${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}<button class="btn-mini cd-eur ${cdEur ? 'on' : ''}" data-cd-eur="1" title="${cdEur ? 'Cada fila en su divisa' : 'Todas las cifras en euros'}">EUROS</button></div>`;
   const tabla = cdTablaPos([{tab, d}], cdSort, 'cart-' + tab, 'data-cd-sort');
-  // En espera: la watchlist que tiene esta cartera como destino
-  const destino = (f) => String(f.CARTERA || '').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim());
-  const espera = fichas.filter(f => String(f.ESTADO || '').toLowerCase() === 'watchlist' && destino(f).includes(tab))
-    .map(f => ({f, de: distEntrada(f)})).sort((a, b) => ((b.de && b.de.d) ?? -9) - ((a.de && a.de.d) ?? -9));
-  const getE = {TICKER: x => x.f.TICKER, NOMBRE: x => nombreDe(x.f), PRECIO: x => num(x.f.PRECIO), ENTRADA: x => (zonaDe(x.f.ENTRADA_1 || '') || [null])[0], DISTANCIA: x => x.de ? x.de.d : null};
-  const esperaO = cdSortE.col ? cdOrdenar(espera, x => { const v = getE[cdSortE.col](x); return typeof v === 'number' ? String(v) : v; }, cdSortE) : espera;
-  const filasE = esperaO.map(({f, de}) => {
-    const cls = !de ? '' : de.d >= 0 ? 'd-zona' : -de.d <= CERCA ? 'd-cerca' : 'd-lejos', alerta = de && (de.d >= 0 || -de.d <= 0.03);
-    const p = num(f.PRECIO), ins = cdInsider(f.TICKER), com = has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
-    return `<tr><td class="l tk" data-fk="${esc(f.TICKER)}">${esc(f.TICKER)}</td><td class="l nm" data-fk="${esc(f.TICKER)}" title="${esc(nombreDe(f))}">${esc(nombreDe(f))}</td>
-      <td>${p == null ? '—' : esc(fmtNum(p, p >= 100 ? 0 : 2))}</td><td>${has(f.ENTRADA_1) ? esc(String(f.ENTRADA_1).trim()) : '—'}</td>
-      <td>${de ? `<span class="cd-dist ${cls}">${esc(de.txt)}</span>${alerta ? '<span class="cd-alerta" title="Cerca de la entrada">!</span>' : ''}` : '—'}</td>
-      <td><span class="cd-r ${com && com.cls ? com.cls : ''}">R</span></td><td>${ins ? `<span class="cd-r ${ins.venta ? 'i-v' : 'i-c'}">I</span>` : '<span class="cd-r">I</span>'}</td></tr>`;
-  }).join('');
-  const tablaE = `<div class="cd-sub">En espera</div>` + (espera.length
-    ? `<div class="cd-scroll"><table class="cd-tabla" data-ak="espera"><thead><tr>${['TICKER','NOMBRE','PRECIO','ENTRADA','DISTANCIA'].map((h, j) => `<th class="${j < 2 ? 'l' : ''}" data-cd-sorte="${h}">${h}${cdFlecha(cdSortE, h)}</th>`).join('')}<th>R</th><th>I</th></tr></thead><tbody>${filasE}</tbody></table></div>`
-    : '<div class="vacio" style="padding:10px 0">Ninguna empresa de la watchlist tiene esta cartera como destino.</div>');
+  // En espera: la pestaña WATCHLIST del SWING 2027 (23-dic), filas con esta cartera como destino.
+  // Las que aún no tienen CARTERA salen en las tres, para que no desaparezcan sin avisar.
+  const tablaE = cdEspera(tab);
   // Lateral: sectores (por peso del Sheet) y eventos de la semana
   const cP = d.cols.indexOf('PESO'), cS = d.cols.indexOf('SECTOR'), por = {}; let tw = 0;
   d.filas.forEach(r => { const w = mcNum(r[cP]) || 0, s = (r[cS] || '—').toUpperCase(); por[s] = (por[s] || 0) + w; tw += w; });
