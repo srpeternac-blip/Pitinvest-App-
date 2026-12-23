@@ -1376,9 +1376,16 @@ const norm = (tk) => String(tk||'').trim().toUpperCase();
 const fichaDe = (tk) => fichas.find(f => norm(f.TICKER) === norm(tk)) || null;
 const carteraDe = (tk) => cartera.find(c => norm(c.TICKER) === norm(tk)) || null;
 const sectorDe = (s) => sectores.find(x => x.SECTOR_YAHOO.toLowerCase() === String(s||'').trim().toLowerCase()) || null;
+/* Watchlist 2027: la pestaña WATCHLIST del SWING 2027 (las fichas ya no la llevan) */
+function enWatch27(tk){
+  if(!cdWatch) return null; const cT = cdCol(cdWatch.cols, 'TICKER'), b = norm(tk).split(':').pop();
+  return cdWatch.filas.find(r => norm(r[cT]).split(':').pop() === b) || null;
+}
 function posicionDe(tk){
   const f = fichaDe(tk), c = carteraDe(tk);
-  if(!f && !c) return null;
+  if(!f && !c){ const w = enWatch27(tk); if(!w) return null;
+    const cE = cdCol(cdWatch.cols, 'ENTRADA'), cC = cdCol(cdWatch.cols, 'CARTERA'), cP = cdCol(cdWatch.cols, 'PRECIO');
+    return {ficha: null, cuenta: cC >= 0 ? (w[cC] || '') : '', clase: 'watchlist', precio: cP >= 0 ? mcNum(w[cP]) : null, entrada: cE >= 0 ? mcDinero(w[cE]) : null}; }
   const est = ((f && f.ESTADO) || '').toLowerCase();
   const enWatch = c && c.CUENTA === 'WATCHLIST';     // su Sheet ya trae bloque watchlist
   if(est === 'descartada') return null;
@@ -2712,6 +2719,11 @@ async function cargarWatch(forzar){
     const d = cdParse(await r.text()); if(!d.cols.length) throw new Error('la pestaña WATCHLIST no trae la cabecera');
     cdWatch = d; cdWatchErr = ''; }catch(e){ cdWatchErr = e.message; }
   cdWatchCargando = false; if(vista === 'cart') pintarCart();
+  // El calendario resalta en azul las de la watchlist: se recalcula qué es suyo en lo ya cargado
+  if(cdWatch) Object.keys(resultadosTodos).forEach(iso => { const lista = resultadosTodos[iso] || [];
+    lista.forEach(x => { x.mia = esMiaEnUSA(x.ticker); });
+    resultados[iso] = [...lista.filter(x => x.mia), ...lista.filter(x => !x.mia && x.cap >= CAP_MINIMA).sort((a, b) => b.cap - a.cap)]; });
+  pintarCalendario();
 }
 function cdEspera(tab){
   const tit = `<div class="cd-sub">En espera</div>`;
@@ -3419,7 +3431,6 @@ function pintarMacro(){
    en dos carteras ("QF y OPCIONES") aparece en las dos. */
 const ESTADOS = [
   ['todas',     'Todas',     () => true],
-  ['watchlist', 'Watchlist', f => (f.ESTADO || '').toLowerCase() === 'watchlist'],
   ['core',      'Core',      f => enCartera(f, 'CORE')],
   ['swing',     'Swing',     f => enCartera(f, 'SWING')],
   ['opciones',  'Opciones',  f => enCartera(f, 'OPCIONES')]
