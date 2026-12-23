@@ -2341,6 +2341,8 @@ function cdOrdenar(lista, get, st){
     return String(x).localeCompare(String(y), 'es') * -st.dir; });   // el texto, primero de la A a la Z
 }
 const cdFlecha = (st, k) => st.col === k ? (st.dir < 0 ? ' ▾' : ' ▴') : '';
+const CD_SIN_DATO = /^(loading\.*|cargando\.*|#N\/A|#REF!|#ERROR!|#VALUE!|#¡VALOR!|#DIV\/0!)$/i;
+let cdReintentos = {};
 function cdParse(txt){
   const rows = String(txt || '').split('\n').map(mcLinea), out = {cab:null, cols:[], filas:[]};
   for(let i = 0; i < Math.min(rows.length, 8); i++){
@@ -2359,7 +2361,8 @@ function cdParse(txt){
   const cT = out.cols.indexOf('TICKER');
   let vacias = 0;
   for(let i = hi + 1; i < rows.length; i++){
-    const r = idx.map(c => (rows[i][c] || '').trim());
+    // Celdas de GOOGLEFINANCE sin resolver en la versión publicada: se dejan vacías y se marca para reintentar
+    const r = idx.map(c => { const x = (rows[i][c] || '').trim(); if(CD_SIN_DATO.test(x)){ out.incompleta = true; return ''; } return x; });
     if(!r.some(x => x)){ if(++vacias >= 3) break; continue; }
     vacias = 0;
     if(!r[cT]) continue;
@@ -2385,6 +2388,14 @@ async function cargarCart(forzar, tabPedida){
   carteraDesdeSwing();
   if(cdDatos[tab]) cdVivo(forzar);
   cargarWatch(forzar);
+  cdReintentar(tab, cdDatos[tab] && cdDatos[tab].incompleta, () => cargarCart(true, tab));
+}
+/* Si Google aún no ha calculado alguna cotización en la versión publicada, se vuelve a pedir
+   al minuto (hasta tres veces; el worker guarda cada lectura 5 minutos) */
+function cdReintentar(clave, incompleta, fn){
+  if(!incompleta){ cdReintentos[clave] = 0; return; }
+  const n = cdReintentos[clave] || 0; if(n >= 3) return;
+  cdReintentos[clave] = n + 1; setTimeout(fn, 100000);
 }
 /* —— Cifras vivas encima del Sheet (23-dic) ——
    El SWING 2027 no puede dar precio de opciones (GOOGLEFINANCE no las tiene): el valor de las
@@ -2718,12 +2729,36 @@ async function cargarWatch(forzar){
   try{ const r = await pedirHoja('WATCHLIST'); if(!r.ok) throw new Error('el worker respondió ' + r.status);
     const d = cdParse(await r.text()); if(!d.cols.length) throw new Error('la pestaña WATCHLIST no trae la cabecera');
     cdWatch = d; cdWatchErr = ''; }catch(e){ cdWatchErr = e.message; }
-  cdWatchCargando = false; if(vista === 'cart') pintarCart();
+  cdWatchCargando = false;
+  if(cdWatch){ cdReintentar('WATCHLIST', cdWatch.incompleta, () => cargarWatch(true)); cdWatchCompletar(); } if(vista === 'cart') pintarCart();
   // El calendario resalta en azul las de la watchlist: se recalcula qué es suyo en lo ya cargado
   if(cdWatch) Object.keys(resultadosTodos).forEach(iso => { const lista = resultadosTodos[iso] || [];
     lista.forEach(x => { x.mia = esMiaEnUSA(x.ticker); });
     resultados[iso] = [...lista.filter(x => x.mia), ...lista.filter(x => !x.mia && x.cap >= CAP_MINIMA).sort((a, b) => b.cap - a.cap)]; });
   pintarCalendario();
+}
+/* Nombre y precio que falten en la WATCHLIST publicada: se piden a la misma fuente de cotizaciones
+   de la app, y el % restante se calcula como en el Sheet (entrada / precio − 1) */
+let cdWatchYahoo = {};
+async function cdWatchCompletar(){
+  const d = cdWatch; if(!d || !workerUrl) return;
+  const c = (h) => cdCol(d.cols, h), cT = c('TICKER'), cN = c('NOMBRE'), cP = c('PRECIO');
+  const faltan = d.filas.filter(r => (cP >= 0 && !r[cP]) || (cN >= 0 && !r[cN])).map(r => mcYahoo(r[cT])).filter(y => y && !cdWatchYahoo[y]);
+  if(!faltan.length){ cdWatchAplicar(); return; }
+  await mcPool([...new Set(faltan)], 4, async (y) => {
+    try{ const j = await api('/chart/' + encodeURIComponent(y) + '?range=1d&interval=1d'), m = j?.chart?.result?.[0]?.meta || {};
+      if(m.regularMarketPrice) cdWatchYahoo[y] = {precio: m.regularMarketPrice, nombre: m.longName || m.shortName || ''}; }catch(e){} });
+  cdWatchAplicar();
+}
+function cdWatchAplicar(){
+  const d = cdWatch; if(!d) return;
+  const c = (h) => cdCol(d.cols, h), cT = c('TICKER'), cN = c('NOMBRE'), cP = c('PRECIO'), cE = c('ENTRADA'), cR = c('% RESTANTE');
+  d.filas.forEach(r => { const y = cdWatchYahoo[mcYahoo(r[cT])]; if(!y) return;
+    if(cN >= 0 && !r[cN] && y.nombre) r[cN] = y.nombre;
+    if(cP >= 0 && !r[cP]) r[cP] = y.precio.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    const p = mcDinero(r[cP]), e = cE >= 0 ? mcDinero(r[cE]) : null;
+    if(cR >= 0 && !r[cR] && p && e) r[cR] = Math.round((e/p - 1)*100) + '%'; });
+  if(vista === 'cart') pintarCart();
 }
 function cdEspera(tab){
   const tit = `<div class="cd-sub">En espera</div>`;
@@ -2746,7 +2781,7 @@ function cdEspera(tab){
       if(k === 'TICKER') return `<td class="l tk"><b>${esc(sym)}</b>${bolsa ? ` <small>${esc(bolsa.toUpperCase())}</small>` : ''}${sinDest ? ' <small title="Sin cartera de destino en la pestaña WATCHLIST">sin cartera</small>' : ''}</td>`;
       if(k === 'NOMBRE') return `<td class="l nm" title="${esc(x)}">${esc(x.toUpperCase())}</td>`;
       if(k === 'REST') return `<td>${x ? `<span class="cd-dist ${cls}">${esc(x)}</span>${alerta ? '<span class="cd-alerta" title="Cerca de la entrada">!</span>' : ''}` : ''}</td>`;
-      if(k === 'LLEGADA') return `<td class="l">${x ? `<span class="cd-lleg ${/entrar/i.test(x) ? 'ent' : /valorar/i.test(x) ? 'val' : ''}">${esc(x.toUpperCase())}</span>` : ''}</td>`;
+      if(k === 'LLEGADA') return `<td style="text-align:center">${x ? `<span class="cd-lleg ${/entrar/i.test(x) ? 'ent' : /valorar/i.test(x) ? 'val' : ''}">${esc(x.toUpperCase())}</span>` : ''}</td>`;
       if(k === 'TESIS') return `<td class="l cd-tesis" title="${esc(x)}">${esc(x)}</td>`;
       return `<td class="${al}">${esc(x)}</td>`; }).join('');
     return `<tr>${cel}</tr>`;
