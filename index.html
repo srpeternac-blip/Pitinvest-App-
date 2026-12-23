@@ -2709,7 +2709,7 @@ function pintarCart(){
   if(!d){ el.innerHTML = top + '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando…</div></div>'; return; }
   const c = d.cab, peso = (String(c.titulo).match(/(\d+[.,]?\d*)\s*%/) || [])[1];
   const k = (lab, val, cls) => `<div class="cd-k"><span>${lab}</span><b class="${cls || ''}">${esc(val || '—')}</b></div>`;
-  const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre)}<small>${peso ? 'PESO ' + esc(peso) + '% DE LA CARTERA' : ''}</small></div>
+  const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre.toUpperCase())}${peso ? ' - ' + esc(peso) + '%' : ''}</div>
     ${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}</div>`;
   const tabla = cdTablaPos([{tab, d}], cdSort, 'cart-' + tab, 'data-cd-sort');
   // En espera: la watchlist que tiene esta cartera como destino
