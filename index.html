@@ -2388,7 +2388,7 @@ try{ cdEur = localStorage.getItem('pitinvest_cd_eur') === '1'; }catch(e){}
 const cdCol = (cols, h, n = 0) => { for(let c = 0; c < cols.length; c++) if(cols[c] === h && --n < 0) return c; return -1; };
 function cdCols(d){ const cs = d.cols;
   return {T:cdCol(cs,'TICKER'), N:cdCol(cs,'NOMBRE'), CON:cdCol(cs,'CONTRATO'), PCTD:cdCol(cs,'%'), PYGD:cdCol(cs,'PYG'), COSTE:cdCol(cs,'COSTE'),
-    VALOR:cdCol(cs,'VALOR M.'), PYG:cdCol(cs,'PYG',1), PCT:cdCol(cs,'%',1), DIV:cdCol(cs,'DIVIDENDOS'), PMEDIO:cdCol(cs,'P. MEDIO'),
+    VALOR:cdCol(cs,'VALOR M.'), PYG:cdCol(cs,'PYG',1), PCT:cdCol(cs,'%',1), DIV:cdCol(cs,'DIVIDENDOS') >= 0 ? cdCol(cs,'DIVIDENDOS') : cdCol(cs,'DIV'), PMEDIO:cdCol(cs,'P. MEDIO'),
     Q:cdCol(cs,'POS') >= 0 ? cdCol(cs,'POS') : cdCol(cs,'Nº'), DIVISA:cdCol(cs,'DIVISA')}; }
 /* Contrato de una fila: «BORR Jan21'28 5 CALL» (SWING) o CONTRATO «ENE 21 '28 · $3» (RISKY) */
 function cdContrato(d, r){
@@ -2653,7 +2653,7 @@ function cdTablaPos(fuentes, st, ak, sortAttr){
   fuentes.forEach(({tab, d}) => {
     const pos = (h, n) => cdCol(d.cols, h, n);
     const C = {TICKER:pos('TICKER',0), PESO:pos('PESO',0), NOMBRE:pos('NOMBRE',0), CONTRATO:pos('CONTRATO',0), PCTD:pos('%',0), PYGD:pos('PYG',0),
-      COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), PMEDIO:pos('P. MEDIO',0), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
+      COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), PMEDIO:pos('P. MEDIO',0), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0) >= 0 ? pos('DIVIDENDOS',0) : pos('DIV',0)};   // CORE la llama «DIV» (23-dic)
     Object.entries(C).forEach(([k, c]) => { if(c >= 0) hay.add(k); });
     const valorCart = mcDinero(d.cab && d.cab.valor) || 0;
     d.filas.forEach((r0, i) => {
