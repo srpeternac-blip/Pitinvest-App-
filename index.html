@@ -65,6 +65,8 @@ header{position:sticky;top:0;z-index:30;height:var(--hdr);display:flex;align-ite
 .cd-tabla.fijo{table-layout:fixed} .cd-tabla.fijo td,.cd-tabla.fijo th{overflow:hidden;text-overflow:ellipsis}
 .cd-tabla th[data-cd-sort],.cd-tabla th[data-cd-sorte]{cursor:pointer;user-select:none} .cd-tabla th[data-cd-sort]:hover,.cd-tabla th[data-cd-sorte]:hover{color:var(--tinta)}
 .cd-tabla tbody tr:hover td{background:#2a2b31}
+.cd-tabla tbody tr.cd-call td{background:rgba(167,139,250,.13)!important} .cd-tabla tbody tr.cd-call:hover td{background:rgba(167,139,250,.2)!important}
+.btn-mini.cd-eur{margin-right:8px} .mic-pos-h{display:flex;align-items:center;gap:12px;margin:12px 0 10px} .mic-pos-h .mic-plegar{margin:0} .mic-pos{margin-bottom:18px} .btn-mini.cd-eur.on{background:var(--verde);color:#0b1a10;border-color:var(--verde)}
 [data-fk]{cursor:pointer} .cd-tabla td[data-fk]:hover,.mic-li[data-fk]:hover b{text-decoration:underline}
 .cd-tabla td.tk,.cd-tabla td.nm{background:#202125} .cd-tabla td.tk small{font-weight:500;font-size:10.5px;color:#8d8e96;margin-left:3px}
 .cd-tabla td.sc{color:#8d8e96} .cd-fecha{font-size:12px;color:#c9cad1;margin-left:7px;vertical-align:middle}
@@ -2366,10 +2368,115 @@ async function cargarCart(forzar, tabPedida){
     const d = cdParse(await r.text());
     if(!d.filas.length) throw new Error('la pestaña ' + tab + ' no trae posiciones');
     if(!d.cab) throw new Error('la pestaña ' + tab + ' no tiene la cabecera del SWING 2027 (¿el worker sigue leyendo el 2026?)');
-    cdDatos[tab] = d;
+    d.filas0 = d.filas; d.cab0 = d.cab;
+    cdDatos[tab] = d; cdRecalc(tab);
   }catch(e){ cdError[tab] = e.message; }
   cdCargando[tab] = false; pintarCart(); if(vista === 'mic') pintarMic();
   carteraDesdeSwing();
+  if(cdDatos[tab]) cdVivo(forzar);
+}
+/* —— Cifras vivas encima del Sheet (23-dic) ——
+   El SWING 2027 no puede dar precio de opciones (GOOGLEFINANCE no las tiene): el valor de las
+   calls se escribe a mano y su día va a 0. Aquí se recalculan con la cadena de opciones
+   (punto medio entre compra y venta; si falta uno de los dos, el último cruce).
+   Bolsas asiáticas: como IB, el día va a 0 cuando su última sesión ya es de ayer en su hora local.
+   Los totales de arriba se corrigen con la diferencia pasada a euros. */
+const CD_MES = {JAN:0,ENE:0,FEB:1,MAR:2,APR:3,ABR:3,MAY:4,JUN:5,JUL:6,AUG:7,AGO:7,SEP:8,OCT:9,NOV:10,DEC:11,DIC:11};
+const CD_ASIA = /^(asx|tyo|hkex|hkg):/i;
+let cdOpc = {}, cdSesion = {}, cdFx = {EUR:1}, cdVivoTs = {}, cdEur = false;
+try{ cdEur = localStorage.getItem('pitinvest_cd_eur') === '1'; }catch(e){}
+const cdCol = (cols, h, n = 0) => { for(let c = 0; c < cols.length; c++) if(cols[c] === h && --n < 0) return c; return -1; };
+function cdCols(d){ const cs = d.cols;
+  return {T:cdCol(cs,'TICKER'), N:cdCol(cs,'NOMBRE'), CON:cdCol(cs,'CONTRATO'), PCTD:cdCol(cs,'%'), PYGD:cdCol(cs,'PYG'), COSTE:cdCol(cs,'COSTE'),
+    VALOR:cdCol(cs,'VALOR M.'), PYG:cdCol(cs,'PYG',1), PCT:cdCol(cs,'%',1), DIV:cdCol(cs,'DIVIDENDOS'), PMEDIO:cdCol(cs,'P. MEDIO'),
+    Q:cdCol(cs,'POS') >= 0 ? cdCol(cs,'POS') : cdCol(cs,'Nº'), DIVISA:cdCol(cs,'DIVISA')}; }
+/* Contrato de una fila: «BORR Jan21'28 5 CALL» (SWING) o CONTRATO «ENE 21 '28 · $3» (RISKY) */
+function cdContrato(d, r){
+  const C = cdCols(d); let m = String(r[C.N] || '').match(/([A-Za-z]{3})\s*(\d{1,2})\s*'(\d{2})\s+\$?([\d.,]+)\s+(CALL|PUT)\b/i), mes, dia, an, k, tipo = 'calls';
+  if(m){ [, mes, dia, an, k] = m; if(/put/i.test(m[5])) tipo = 'puts'; }
+  else if(C.CON >= 0 && (m = String(r[C.CON] || '').match(/([A-Za-z]{3})\s*(\d{1,2})\s*'(\d{2})\s*[·\-]?\s*\$?\s*([\d.,]+)/))){ [, mes, dia, an, k] = m; if(/put/i.test(r[C.CON])) tipo = 'puts'; }
+  else return null;
+  const mi = CD_MES[mes.toUpperCase()]; if(mi == null) return null;
+  const sym = String(r[C.T] || '').split(':').pop().toUpperCase(), epoch = Date.UTC(2000 + +an, mi, +dia)/1000, strike = parseFloat(String(k).replace(',', '.'));
+  return {sym, epoch, strike, tipo, clave: sym + '|' + epoch + '|' + strike + '|' + tipo};
+}
+const cdDivisa = (d, r) => { const C = cdCols(d); return C.DIVISA >= 0 && r[C.DIVISA] ? String(r[C.DIVISA]).trim().toUpperCase() : 'USD'; };
+/* Número con el mismo aspecto que el Sheet: separador de miles inglés y «$» si lo llevaba */
+function cdFmt(orig, n, dec){
+  if(n == null || isNaN(n)) return orig;
+  const s = String(orig || ''), pct = s.includes('%'), dol = s.includes('$');
+  if(dec == null){ const m = s.replace(/[^\d.,]/g, '').match(/\.(\d+)$/); dec = m ? m[1].length : 0; }
+  const v = pct ? n*100 : n, t = Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+  return (v < 0 ? '-' : '') + (dol ? '$' : '') + t + (pct ? '%' : '');
+}
+const cdEurTxt = (n) => (n < 0 ? '-' : '') + Math.round(Math.abs(n)).toLocaleString('en-US') + ' €';
+function cdRecalc(tab){
+  const d = cdDatos[tab]; if(!d || !d.filas0) return;
+  const C = cdCols(d), dVal = {}, dDia = {};
+  d.filas = d.filas0.map(r => {
+    const x = [...r], cur = cdDivisa(d, r), sum = (o, v) => { o[cur] = (o[cur] || 0) + v; };
+    x.esCall = false;
+    const k = cdContrato(d, r);
+    if(k){ x.esCall = true; const o = cdOpc[k.clave], q = mcNum(r[C.Q]);
+      if(o && q){ const valor = o.precio * 100 * q, v0 = mcDinero(r[C.VALOR]) || 0, coste = mcDinero(r[C.COSTE]) || 0, div = C.DIV >= 0 ? (mcDinero(r[C.DIV]) || 0) : 0;
+        const pygD = o.prev != null ? (o.precio - o.prev) * 100 * q : null, pygD0 = C.PYGD >= 0 ? (mcDinero(r[C.PYGD]) || 0) : 0;
+        x[C.VALOR] = cdFmt(r[C.VALOR] || (r[C.COSTE] || ''), valor, 0); x[C.PYG] = cdFmt(r[C.PYG] || r[C.COSTE], valor - coste, 0);
+        if(C.PCT >= 0 && coste) x[C.PCT] = cdFmt('0.0%', (valor - coste + div)/coste, 1);
+        if(pygD != null && C.PYGD >= 0){ x[C.PYGD] = cdFmt(r[C.PYGD] || r[C.COSTE], pygD, 0); if(C.PCTD >= 0 && o.prev) x[C.PCTD] = cdFmt('0.0%', (o.precio - o.prev)/o.prev, 1); sum(dDia, pygD - pygD0); }
+        sum(dVal, valor - v0); x.vivo = o; }
+    } else if(CD_ASIA.test(r[C.T])){
+      const s = cdSesion[mcYahoo(r[C.T])];
+      if(s && s.vieja && C.PYGD >= 0){ sum(dDia, -(mcDinero(r[C.PYGD]) || 0)); x[C.PYGD] = '0'; if(C.PCTD >= 0) x[C.PCTD] = '0.0%'; x.cerrada = true; }
+    }
+    return x;
+  });
+  // Totales en euros: cada diferencia con el cambio de su divisa
+  const cab = {...d.cab0}, eur = (o) => { let t = 0; for(const [c, v] of Object.entries(o)){ const fx = cdFx[c]; if(fx == null) return null; t += v * fx; } return t; };
+  const eV = eur(dVal), eD = eur(dDia);
+  if(eV){ const v = mcDinero(cab.valor), p = mcDinero(cab.pyg); if(v != null) cab.valor = cdEurTxt(v + eV); if(p != null) cab.pyg = cdEurTxt(p + eV); }
+  if(eD){ const v = mcDinero(cab.diaria); if(v != null) cab.diaria = cdEurTxt(v + eD); }
+  d.cab = cab;
+}
+async function cdVivo(forzar){
+  const tabs = Object.keys(cdDatos).filter(t => cdDatos[t] && cdDatos[t].filas0);
+  if(!tabs.length || !workerUrl) return;
+  const ahora = Date.now(), tareas = [];
+  // Cada cosa se pide como mucho cada 5 minutos (o al pulsar Actualizar)
+  const toca = (k) => { if(!forzar && ahora - (cdVivoTs[k] || 0) < 5*60000) return false; cdVivoTs[k] = ahora; return true; };
+  // Cambios de divisa (para los totales y el botón EUROS)
+  { const curs = new Set(['USD']); tabs.forEach(t => cdDatos[t].filas0.forEach(r => curs.add(cdDivisa(cdDatos[t], r))));
+    tareas.push(mcPool([...curs].filter(c => c !== 'EUR' && /^[A-Z]{3}$/.test(c) && toca('fx|' + c)), 4, async (c) => {
+      try{ const j = await api('/chart/' + c + 'EUR%3DX?range=1d&interval=1d'), p = j?.chart?.result?.[0]?.meta?.regularMarketPrice; if(p) cdFx[c] = p; }catch(e){} })); }
+  // Opciones: una petición por subyacente y vencimiento
+  { const grupos = {};
+    tabs.forEach(t => cdDatos[t].filas0.forEach(r => { const k = cdContrato(cdDatos[t], r); if(k) (grupos[k.sym + '|' + k.epoch] ||= []).push(k); }));
+    tareas.push(mcPool(Object.entries(grupos).filter(([g]) => toca('op|' + g)).map(([, ks]) => ks), 4, async (ks) => {
+      try{ const j = await api('/options/' + encodeURIComponent(ks[0].sym) + '?date=' + ks[0].epoch);
+        const o = (j?.optionChain?.result?.[0]?.options || []).find(x => !x.expirationDate || Math.abs(x.expirationDate - ks[0].epoch) < 86400);
+        if(!o) return;
+        ks.forEach(k => { const c = (o[k.tipo] || []).find(c => Math.abs((rv(c.strike) ?? -1) - k.strike) < 0.01); if(!c) return;
+          const bid = rv(c.bid), ask = rv(c.ask), last = rv(c.lastPrice), chg = rv(c.change);
+          const precio = bid > 0 && ask > 0 ? (bid + ask)/2 : last; if(!precio) return;
+          cdOpc[k.clave] = {precio, fuente: bid > 0 && ask > 0 ? 'mid' : 'último', bid, ask, prev: last != null && chg != null ? last - chg : null}; });
+      }catch(e){} })); }
+  // Bolsas asiáticas: fecha de su última sesión en su hora local
+  { const ys = new Set();
+    tabs.forEach(t => { const C = cdCols(cdDatos[t]); cdDatos[t].filas0.forEach(r => { if(CD_ASIA.test(r[C.T])) ys.add(mcYahoo(r[C.T])); }); });
+    tareas.push(mcPool([...ys].filter(y => toca('se|' + y)), 4, async (y) => {
+      try{ const j = await api('/chart/' + encodeURIComponent(y) + '?range=1d&interval=1d'), m = j?.chart?.result?.[0]?.meta || {};
+        const tz = m.exchangeTimezoneName || 'Australia/Sydney', dia = (ms) => new Date(ms).toLocaleDateString('en-CA', {timeZone: tz});
+        if(m.regularMarketTime) cdSesion[y] = {vieja: dia(m.regularMarketTime*1000) !== dia(Date.now())}; }catch(e){} })); }
+  await Promise.all(tareas);
+  tabs.forEach(cdRecalc);
+  if(vista === 'cart') pintarCart(); if(vista === 'mic') pintarMic();
+}
+/* Botón EUROS: cada fila con el cambio de su divisa (los peniques ya vienen en libras) */
+function cdEnEuros(d, r){
+  const C = cdCols(d), fx = cdFx[cdDivisa(d, r)]; if(fx == null) return r;
+  const x = [...r]; x.esCall = r.esCall; x.cerrada = r.cerrada;
+  [C.PYGD, C.COSTE, C.VALOR, C.PYG, C.DIV, C.PMEDIO].forEach(c => { if(c < 0) return; const n = mcDinero(r[c]); if(n == null) return;
+    x[c] = cdFmt(String(r[c]).replace('$', ''), n * fx, c === C.PMEDIO ? (Math.abs(n*fx) < 100 ? 2 : 1) : 0); });
+  return x;
 }
 /* —— Ancho de columnas a mano ——
    Se arrastra el borde derecho de cada título. Queda guardado en el navegador
@@ -2409,7 +2516,7 @@ document.addEventListener('dblclick', e => {
    Rendimiento de la cartera completa o de una sola, con las cifras del SWING 2027:
    el valor de cada posición en € es el valor de su cartera por su peso. */
 const MIC_TABS = ['CORE','SWING','OPCIONES'];
-let micSel = 'ALL', micPyg = null, micPygErr = '', micVerPos = false;
+let micSel = 'ALL', micPyg = null, micPygErr = '', micVerPos = false, micSort = {col:null, dir:-1};
 try{ micSel = localStorage.getItem('pitinvest_mic_sel') || 'ALL'; }catch(e){}
 async function cargarMic(forzar){
   pintarMic();
@@ -2502,11 +2609,10 @@ function pintarMic(){
     <div class="cd-side"><h3>MAYORES POR PESO</h3>${mayores.map(p => linea(p, (p.eur/tot*100).toFixed(1).replace('.', ',') + '%')).join('')}</div>
     <div class="cd-side"><h3>MEJORES</h3>${mejores.map(p => linea(p, pc(p.pct))).join('')}</div>
     <div class="cd-side"><h3>PEORES</h3>${peores.map(p => linea(p, pc(p.pct))).join('')}</div></div>`;
-  // Posiciones, plegadas
-  const posTabla = micVerPos ? `<div class="cd-wrap" style="margin-top:10px"><div class="cd-scroll"><table class="cd-tabla" data-ak="mic-pos"><thead><tr><th class="l">TICKER</th><th class="l">CARTERA</th><th class="l">NOMBRE</th><th>PESO</th><th>VALOR (€)</th><th>% PYG</th></tr></thead><tbody>${
-      [...ps].sort((a, b) => b.eur - a.eur).map(p => `<tr><td class="l tk" data-fk="${esc(p.tk)}"><b>${esc(String(p.tk).split(':').pop())}</b></td><td class="l sc">${esc(PORT_NOMBRE[p.tab] || p.tab)}</td><td class="l nm" data-fk="${esc(p.tk)}">${esc(String(p.nombre || '').toUpperCase())}</td><td>${(p.eur/tot*100).toFixed(1).replace('.', ',')}%</td><td>${NF.format(Math.round(p.eur))}</td><td>${pc(p.pct)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
-  const pos = `<button class="mic-plegar" data-mic-pos="1">${micVerPos ? '▾' : '▸'} POSICIONES (${ps.length})</button>${posTabla}`;
-  el.innerHTML = top + kpis + `<div class="mic-grid">${porCartera}${porSector}${porPais}</div>${pygMes}${listas}${pos}`;
+  // Posiciones, plegadas justo debajo de los primeros datos, con la misma tabla que Core/Swing/Risky (23-dic)
+  const posTabla = micVerPos ? `<div class="cd-wrap mic-pos">${cdTablaPos(tabs.map(t => ({tab: t, d: cdDatos[t]})), micSort, 'mic-pos-' + micSel, 'data-mic-sort')}</div>` : '';
+  const pos = `<div class="mic-pos-h"><button class="mic-plegar" data-mic-pos="1">${micVerPos ? '▾' : '▸'} POSICIONES (${ps.length})</button>${micVerPos ? `<button class="btn-mini cd-eur ${cdEur ? 'on' : ''}" data-cd-eur="1" title="${cdEur ? 'Cada fila en su divisa' : 'Todas las cifras en euros'}">EUROS</button>` : ''}</div>${posTabla}`;
+  el.innerHTML = top + kpis + pos + `<div class="mic-grid">${porCartera}${porSector}${porPais}</div>${pygMes}${listas}`;
   anchosEn(el);
 }
 
@@ -2537,11 +2643,67 @@ function cdEventos(tks){
   });
   return out.sort((a, c) => a.iso.localeCompare(c.iso) || a.tk.localeCompare(c.tk));
 }
+/* Tabla de posiciones como IB (Core, Swing, Risky y Mi Cartera).
+   Columnas en su orden: Ticker · (Cartera) · % cartera · Nombre · % día · PyG día · Coste · Valor · PyG · % · P. medio · Sector · DIV · Resultados · I.
+   Se buscan por su título en el Sheet: las primeras «%» y «PyG» son las del día. Con varias carteras, el peso se recalcula en euros. */
+const CD_COLS = [['TICKER','TICKER','l'],['CARTERA','CARTERA','l'],['PESO','PESO',''],['NOMBRE','NOMBRE','l'],['PCTD','% DÍA',''],['PYGD','PYG DÍA',''],['COSTE','COSTE',''],
+  ['VALOR','VALOR',''],['PYG','PYG',''],['PCT','% PYG',''],['PMEDIO','P. MEDIO',''],['SECTOR','SECTOR','l'],['DIV','DIV','']];
+function cdTablaPos(fuentes, st, ak, sortAttr){
+  const varias = fuentes.length > 1, objs = [], hay = new Set(varias ? ['CARTERA'] : []);
+  fuentes.forEach(({tab, d}) => {
+    const pos = (h, n) => cdCol(d.cols, h, n);
+    const C = {TICKER:pos('TICKER',0), PESO:pos('PESO',0), NOMBRE:pos('NOMBRE',0), CONTRATO:pos('CONTRATO',0), PCTD:pos('%',0), PYGD:pos('PYG',0),
+      COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), PMEDIO:pos('P. MEDIO',0), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
+    Object.entries(C).forEach(([k, c]) => { if(c >= 0) hay.add(k); });
+    const valorCart = mcDinero(d.cab && d.cab.valor) || 0;
+    d.filas.forEach((r0, i) => {
+      const r = cdEur ? cdEnEuros(d, r0) : r0, v = {CARTERA: (PORT_NOMBRE[tab] || tab).toUpperCase()};
+      for(const [k, c] of Object.entries(C)) v[k] = c >= 0 ? (r[c] || '') : '';
+      const fx = cdFx[cdDivisa(d, r0)], nat = mcDinero(r0[C.VALOR]);
+      const eur = fx != null && nat != null ? nat * fx : (mcNum(r0[C.PESO]) || 0) * valorCart;
+      objs.push({tab, i, r, v, eur});
+    });
+  });
+  if(varias){ const tot = objs.reduce((a, o) => a + o.eur, 0) || 1; objs.forEach(o => o.v.PESO = (o.eur/tot*100).toFixed(2) + '%'); }
+  const COLS = CD_COLS.filter(([k]) => hay.has(k));
+  const conSigno = new Set(['PCTD','PYGD','PYG','PCT']);
+  const instr = (tk, con) => { const [bolsa, sym] = String(tk).includes(':') ? String(tk).split(':') : ['', tk];
+    return `<b>${esc(sym)}</b>${con ? ` <small>${esc(con)}</small>` : bolsa ? ` <small>${esc(bolsa.toUpperCase())}</small>` : ''}`; };
+  const fechaProx = (f) => { if(!f) return null; const iso = fechaDelCalendario(f); if(iso) return {txt: fmtCorto(fechaDe(iso)), full: fmtLargo(fechaDe(iso))};
+    const t = has(f.PROX_RESULTADOS) ? String(f.PROX_RESULTADOS).trim() : ''; return t ? {txt: t.length > 12 ? t.slice(0, 11) + '…' : t, full: t} : null; };
+  const filas = cdOrdenar(objs, x => st.col ? x.v[st.col] : '', st).map(({tab, i, r, v}) => {
+    const tk = v.TICKER, f = cdFicha(tk), com = f && has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
+    const rCls = com && com.cls ? com.cls : '', ins = cdInsider(tk), clave = tab + '|' + i, fp = fechaProx(f);
+    const celdas = COLS.map(([k, , al]) => { const x = v[k] || '';
+      if(k === 'TICKER') return `<td class="l tk" data-fk="${esc(tk)}">${instr(tk, v.CONTRATO)}</td>`;
+      if(k === 'CARTERA') return `<td class="l sc">${esc(x)}</td>`;
+      if(k === 'NOMBRE') return `<td class="l nm" data-fk="${esc(tk)}" title="${esc(x)}">${esc(x.toUpperCase())}</td>`;
+      if(k === 'DIV') return `<td>${cdNum(x) ? esc(x) : ''}</td>`;
+      if(k === 'PESO' && cdNum(x) != null) return `<td>${Math.round(cdNum(x))}%</td>`;   // peso sin decimales (20-dic)
+      if(k === 'VALOR' && r.vivo){ const o = r.vivo, f2 = (n) => n == null ? '—' : n.toFixed(2);
+        return `<td title="${o.fuente === 'mid' ? `Punto medio ${f2(o.precio)} (compra ${f2(o.bid)} · venta ${f2(o.ask)})` : `Último cruce ${f2(o.precio)}`}">${esc(x)}</td>`; }
+      return `<td class="${al} ${k === 'SECTOR' ? 'sc' : ''} ${conSigno.has(k) ? cdSigno(x) : ''}">${esc(x)}</td>`; }).join('');
+    const rBtn = f ? `<button class="cd-r ${rCls}" data-cd-r="${esc(clave)}" title="Últimos resultados">R</button>` : '<span class="cd-r" title="Sin ficha">R</span>';
+    const rCel = `<td class="l cd-res">${rBtn}${fp ? `<span class="cd-fecha" title="Próximos resultados: ${esc(fp.full)}">${esc(fp.txt)}</span>` : ''}</td>`;
+    const iBtn = ins ? `<a class="cd-r ${ins.venta ? 'i-v' : 'i-c'}" href="https://www.nasdaq.com/market-activity/stocks/${esc(String(tk).split(':').pop().toLowerCase())}/insider-activity" target="_blank" rel="noopener" title="${ins.venta ? 'Venta' : 'Compra'} de insider · ${esc(ins.vTxt)}">I</a>` : '<span class="cd-r">I</span>';
+    let det = '';
+    if(cdAbierta === clave && f){
+      const signo = (s) => { const n = num((String(s).match(/^[+-]?\d[\d.,]*/) || [''])[0]); return n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : ''; };
+      const rp = (s) => has(s) ? `<span class="${signo(s)}">${esc(s)}</span>` : '—';
+      det = `<tr class="cd-det"><td colspan="${COLS.length + 2}">
+        ${has(f.RES_BPA) || has(f.RES_VENTAS) || com ? `<div class="resline"><b>Ventas</b> ${rp(f.RES_VENTAS)} <span class="gion">—</span> <b>BPA</b> ${rp(f.RES_BPA)} ${com && com.tit ? `<span class="rver ${com.cls}">${esc(com.tit)}</span>` : ''}</div>${com ? com.cuerpo : ''}` : '<div>Resultados pendientes de registrar.</div>'}
+        <div style="margin-top:8px"><b>Próximos resultados:</b> ${fp ? esc(fp.full) : 'sin fecha conocida'}</div></td></tr>`;
+    }
+    return `<tr class="${r.esCall ? 'cd-call' : ''}">${celdas}${rCel}<td>${iBtn}</td></tr>${det}`;
+  }).join('');
+  return `<div class="cd-scroll"><table class="cd-tabla" data-ak="${esc(ak)}"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" ${sortAttr}="${k}">${t}${cdFlecha(st, k)}</th>`).join('')}<th class="l">RESULTADOS</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+}
 function pintarCart(){
   const el = $('#cart'); if(!el || vista !== 'cart') return;
   const tab = cdTab, nombre = PORT_NOMBRE[tab] || tab, d = cdDatos[tab], err = cdError[tab];
   const top = `<div class="espectro"></div><div class="scr-h" style="justify-content:flex-end">
-    <button class="btn-mini mc-ref" data-cd-ref="1">${cdCargando[tab] ? '<span class="spin"></span> Cargando' : 'Actualizar'}</button></div>`;
+    <div><button class="btn-mini cd-eur ${cdEur ? 'on' : ''}" data-cd-eur="1" title="${cdEur ? 'Cada fila en su divisa' : 'Todas las cifras en euros'}">EUROS</button>
+    <button class="btn-mini mc-ref" data-cd-ref="1">${cdCargando[tab] ? '<span class="spin"></span> Cargando' : 'Actualizar'}</button></div></div>`;
   if(err === 'SIN_WORKER'){ el.innerHTML = top + '<div class="err">Esta pantalla sale del worker. Pulsa el engranaje de arriba y pega su URL.</div>'; return; }
   if(err){ el.innerHTML = top + `<div class="err">No se pudo leer ${esc(tab)} del SWING 2027: ${esc(err)}</div>`; return; }
   if(!d){ el.innerHTML = top + '<div class="card"><div class="card-cuerpo"><span class="spin"></span> Cargando…</div></div>'; return; }
@@ -2549,43 +2711,7 @@ function pintarCart(){
   const k = (lab, val, cls) => `<div class="cd-k"><span>${lab}</span><b class="${cls || ''}">${esc(val || '—')}</b></div>`;
   const cab = `<div class="cd-cab"><div class="cd-tit">${esc(nombre)}<small>${peso ? 'PESO ' + esc(peso) + '% DE LA CARTERA' : ''}</small></div>
     ${k('Valor', c.valor)}${k('PyG no realizadas', c.pyg, cdSigno(c.pyg))}${k('PyG diaria', c.diaria, cdSigno(c.diaria))}${k('Cash', c.cash, cdSigno(c.cash) === 'neg' ? 'neg' : '')}</div>`;
-  /* Columnas como IB, en su orden: Ticker · % cartera · Nombre · % día · PyG día · Coste · Valor · PyG · % · Sector · DIV · Resultados · I.
-     Fuera posición y divisa; el precio medio va antes de sector (20-dic). Se buscan por su título en el Sheet: las primeras «%» y «PyG» son las del día. */
-  const pos = (h, n) => { let k = -1; for(let c = 0; c < d.cols.length; c++) if(d.cols[c] === h && --n < 0){ k = c; break; } return k; };
-  const C = {TICKER:pos('TICKER',0), PESO:pos('PESO',0), NOMBRE:pos('NOMBRE',0), CONTRATO:pos('CONTRATO',0), PCTD:pos('%',0), PYGD:pos('PYG',0),
-    COSTE:pos('COSTE',0), VALOR:pos('VALOR M.',0), PYG:pos('PYG',1), PCT:pos('%',1), PMEDIO:pos('P. MEDIO',0), SECTOR:pos('SECTOR',0), DIV:pos('DIVIDENDOS',0)};
-  const COLS = [['TICKER','TICKER','l'],['PESO','PESO',''],['NOMBRE','NOMBRE','l'],['PCTD','% DÍA',''],['PYGD','PYG DÍA',''],['COSTE','COSTE',''],
-    ['VALOR','VALOR',''],['PYG','PYG',''],['PCT','% PYG',''],['PMEDIO','P. MEDIO',''],['SECTOR','SECTOR','l'],['DIV','DIV','']].filter(([k]) => C[k] >= 0);
-  const conSigno = new Set(['PCTD','PYGD','PYG','PCT']);
-  const cT = C.TICKER;
-  const instr = (tk, r) => { const [bolsa, sym] = String(tk).includes(':') ? String(tk).split(':') : ['', tk];
-    const con = C.CONTRATO >= 0 ? r[C.CONTRATO] : '';
-    return `<b>${esc(sym)}</b>${con ? ` <small>${esc(con)}</small>` : bolsa ? ` <small>${esc(bolsa.toUpperCase())}</small>` : ''}`; };
-  const fechaProx = (f) => { if(!f) return null; const iso = fechaDelCalendario(f); if(iso) return {txt: fmtCorto(fechaDe(iso)), full: fmtLargo(fechaDe(iso))};
-    const t = has(f.PROX_RESULTADOS) ? String(f.PROX_RESULTADOS).trim() : ''; return t ? {txt: t.length > 12 ? t.slice(0, 11) + '…' : t, full: t} : null; };
-  const filas = cdOrdenar(d.filas.map((r, i) => ({r, i})), x => cdSort.col ? x.r[C[cdSort.col]] : '', cdSort).map(({r, i}) => {
-    const tk = r[cT], f = cdFicha(tk), com = f && has(f.RES_COMENTARIO) ? partesComentario(f.RES_COMENTARIO) : null;
-    const rCls = com && com.cls ? com.cls : '', ins = cdInsider(tk), clave = tab + '|' + i, fp = fechaProx(f);
-    const celdas = COLS.map(([k, , al]) => { const v = r[C[k]] || '';
-      if(k === 'TICKER') return `<td class="l tk" data-fk="${esc(tk)}">${instr(tk, r)}</td>`;
-      if(k === 'NOMBRE') return `<td class="l nm" data-fk="${esc(tk)}" title="${esc(v)}">${esc(v.toUpperCase())}</td>`;
-      if(k === 'DIV') return `<td>${cdNum(v) ? esc(v) : ''}</td>`;
-      if(k === 'PESO' && cdNum(v) != null) return `<td>${Math.round(cdNum(v))}%</td>`;   // peso sin decimales (20-dic)
-      return `<td class="${al} ${k === 'SECTOR' ? 'sc' : ''} ${conSigno.has(k) ? cdSigno(v) : ''}">${esc(v)}</td>`; }).join('');
-    const rBtn = f ? `<button class="cd-r ${rCls}" data-cd-r="${esc(clave)}" title="Últimos resultados">R</button>` : '<span class="cd-r" title="Sin ficha">R</span>';
-    const rCel = `<td class="l cd-res">${rBtn}${fp ? `<span class="cd-fecha" title="Próximos resultados: ${esc(fp.full)}">${esc(fp.txt)}</span>` : ''}</td>`;
-    const iBtn = ins ? `<a class="cd-r ${ins.venta ? 'i-v' : 'i-c'}" href="https://www.nasdaq.com/market-activity/stocks/${esc(String(tk).split(':').pop().toLowerCase())}/insider-activity" target="_blank" rel="noopener" title="${ins.venta ? 'Venta' : 'Compra'} de insider · ${esc(ins.vTxt)}">I</a>` : '<span class="cd-r">I</span>';
-    let det = '';
-    if(cdAbierta === clave && f){
-      const signo = (v) => { const n = num((String(v).match(/^[+-]?\d[\d.,]*/) || [''])[0]); return n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : ''; };
-      const rp = (v) => has(v) ? `<span class="${signo(v)}">${esc(v)}</span>` : '—';
-      det = `<tr class="cd-det"><td colspan="${COLS.length + 2}">
-        ${has(f.RES_BPA) || has(f.RES_VENTAS) || com ? `<div class="resline"><b>Ventas</b> ${rp(f.RES_VENTAS)} <span class="gion">—</span> <b>BPA</b> ${rp(f.RES_BPA)} ${com && com.tit ? `<span class="rver ${com.cls}">${esc(com.tit)}</span>` : ''}</div>${com ? com.cuerpo : ''}` : '<div>Resultados pendientes de registrar.</div>'}
-        <div style="margin-top:8px"><b>Próximos resultados:</b> ${fp ? esc(fp.full) : 'sin fecha conocida'}</div></td></tr>`;
-    }
-    return `<tr>${celdas}${rCel}<td>${iBtn}</td></tr>${det}`;
-  }).join('');
-  const tabla = `<div class="cd-scroll"><table class="cd-tabla" data-ak="cart-${tab}"><thead><tr>${COLS.map(([k, t, al]) => `<th class="${al}" data-cd-sort="${k}">${t}${cdFlecha(cdSort, k)}</th>`).join('')}<th class="l">RESULTADOS</th><th>I</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+  const tabla = cdTablaPos([{tab, d}], cdSort, 'cart-' + tab, 'data-cd-sort');
   // En espera: la watchlist que tiene esta cartera como destino
   const destino = (f) => String(f.CARTERA || '').toUpperCase().split(/\s+[YO]\s+|,|\//).map(x => x.trim());
   const espera = fichas.filter(f => String(f.ESTADO || '').toLowerCase() === 'watchlist' && destino(f).includes(tab))
@@ -2608,7 +2734,7 @@ function pintarCart(){
   d.filas.forEach(r => { const w = mcNum(r[cP]) || 0, s = (r[cS] || '—').toUpperCase(); por[s] = (por[s] || 0) + w; tw += w; });
   const secs = Object.entries(por).sort((a, b) => b[1] - a[1]);
   const ladoSec = `<div class="cd-side"><h3>SECTORES</h3>${secs.map(([s, w]) => `<div class="mc-sec"><div class="mc-sec-top"><span>${esc(s)}</span><span>${(w/(tw || 1)*100).toFixed(1)}%</span></div><div class="mc-sec-bar"><i style="width:${Math.min(w/(tw || 1)*100, 100)}%"></i></div></div>`).join('')}</div>`;
-  const evs = cdEventos(d.filas.map(r => r[cT]));
+  const cT = d.cols.indexOf('TICKER'), evs = cdEventos(d.filas.map(r => r[cT]));
   const ladoEv = `<div class="cd-side"><h3>ESTA SEMANA</h3>${evs.length ? evs.map(e => { const f = fechaDe(e.iso);
       return `<div class="cd-ev"><span class="d">${esc(DIAS[f.getDay()].slice(0,3).toUpperCase() + ' ' + f.getDate())}</span><span><b>${esc(e.tk)}</b> · ${esc(e.txt)}</span>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div>`; }).join('')
     : '<div class="vacio">Nada esta semana.</div>'}</div>`;
@@ -4311,14 +4437,19 @@ document.addEventListener('click', e => {
 $('#mic').addEventListener('click', e => {
   const b = e.target.closest('[data-mic-sel]'); if(b){ micSel = b.dataset.micSel; try{ localStorage.setItem('pitinvest_mic_sel', micSel); }catch(x){} pintarMic(); return; }
   if(e.target.closest('[data-mic-pos]')){ micVerPos = !micVerPos; pintarMic(); return; }
+  if(anchoArrastrando || e.target.closest('.cd-rs')) return;
+  if(e.target.closest('[data-cd-eur]')){ cdEur = !cdEur; try{ localStorage.setItem('pitinvest_cd_eur', cdEur ? '1' : '0'); }catch(x){} pintarMic(); return; }
+  const ms = e.target.closest('[data-mic-sort]'); if(ms){ const j = ms.dataset.micSort; micSort = micSort.col === j ? {col:j, dir:-micSort.dir} : {col:j, dir:-1}; pintarMic(); return; }
+  const r = e.target.closest('[data-cd-r]'); if(r){ cdAbierta = cdAbierta === r.dataset.cdR ? null : r.dataset.cdR; pintarMic(); return; }
   if(e.target.closest('[data-mic-ref]')){ micPyg = null; cargarMic(true); }
 });
 $('#cart').addEventListener('click', e => {
   if(anchoArrastrando || e.target.closest('.cd-rs')) return;
   if(e.target.closest('[data-cd-ref]')){ cargarCart(true); return; }
+  if(e.target.closest('[data-cd-eur]')){ cdEur = !cdEur; try{ localStorage.setItem('pitinvest_cd_eur', cdEur ? '1' : '0'); }catch(x){} pintarCart(); pintarMic(); return; }
   const so = e.target.closest('[data-cd-sort]'); if(so){ const j = so.dataset.cdSort; cdSort = cdSort.col === j ? {col:j, dir:-cdSort.dir} : {col:j, dir:-1}; pintarCart(); return; }
   const se = e.target.closest('[data-cd-sorte]'); if(se){ const h = se.dataset.cdSorte; cdSortE = cdSortE.col === h ? {col:h, dir:-cdSortE.dir} : {col:h, dir:-1}; pintarCart(); return; }
-  const r = e.target.closest('[data-cd-r]'); if(r){ cdAbierta = cdAbierta === r.dataset.cdR ? null : r.dataset.cdR; pintarCart(); }
+  const r = e.target.closest('[data-cd-r]'); if(r){ cdAbierta = cdAbierta === r.dataset.cdR ? null : r.dataset.cdR; pintarCart(); pintarMic(); }
 });
 $('#mercado').addEventListener('click', e => { if(e.target.closest('[data-mk-ref]')){ fngTs = 0; pintarMercado(); cargarMercadoMC(); cargarFng(); } });
 $('#aGo').addEventListener('click', buscarA);
